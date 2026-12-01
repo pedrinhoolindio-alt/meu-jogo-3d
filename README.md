@@ -3,6 +3,8 @@
 Jogo de nave 3D no navegador no estilo **on-rails** (como Star Fox): a esquadrilha avança sozinha e você desvia e atira. Clima de batalha espacial épica.
 Feito com React + Vite + Three.js + React Three Fiber + Drei + Postprocessing.
 
+**Jogar online:** https://esquadrao-fenix.vercel.app (publicado automaticamente pela Vercel a cada atualização do GitHub)
+
 ## Rodar localmente
 
 ```bash
