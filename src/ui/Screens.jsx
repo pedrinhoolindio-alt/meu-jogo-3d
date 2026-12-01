@@ -16,10 +16,9 @@ export const ORG_COLORS = { SESC: '#e8402f', SENAC: '#2f8fff', FECOMÉRCIO: '#2f
 function Controls() {
   return (
     <div className="controls">
-      <div><kbd>Mouse</kbd> pilotar (aponte para onde quer virar) · voo livre 360°</div>
-      <div><kbd>W</kbd> <kbd>S</kbd> subir/descer · <kbd>A</kbd> <kbd>D</kbd> virar · <b>Joystick Touch</b></div>
+      <div><kbd>Mouse</kbd> / <kbd>WASD</kbd> ou <b>Joystick Touch</b> mover a nave (a esquadrilha avança sozinha)</div>
       <div><kbd>T</kbd> trocar visão: perseguição · <b>dentro da nave</b> · distante</div>
-      <div><kbd>V</kbd> olhar para trás · radar e setas mostram inimigos em volta</div>
+      <div><kbd>V</kbd> olhar para trás · o escudo se recupera sozinho fora da linha de fogo</div>
       <div><kbd>Clique</kbd> / <kbd>Espaço</kbd> ou <b>Botão TIRO</b> atirar</div>
       <div><kbd>Shift</kbd> ou <b>Botão TURBO</b> acelerar</div>
       <div><kbd>Q</kbd> <kbd>E</kbd> ou <b>Botão GIRO</b> esquiva (rebate lasers)</div>
@@ -128,12 +127,12 @@ function Title() {
         <div className="logo-sub">CAMPANHA DE METAS · SESC & SENAC CEARÁ</div>
       </div>
       <p className="story">
-        A Armada do Caos Operacional, do Almirante Korrath, quer derrubar as metas do ano. Pedro, lidere o Esquadrão Fênix em 6
+        A Armada do Caos Operacional, do Imperador Eduardo Cavalcante e do Almirante Korrath, quer derrubar as metas do ano. Pedro, lidere o Esquadrão Fênix em 6
         missões — matrículas, atendimentos, turmas, turismo, ouvidoria e o fechamento anual — e bata cada meta antes do prazo.
       </p>
       <div className="crew">
-        {['pedro', 'roberta', 'ivone', 'janiele', 'alan'].map((id) => (
-          <div className="crew-card" key={id} style={{ '--accent': CAST[id].color }}>
+        {['pedro', 'roberta', 'ivone', 'janiele', 'alan', 'eduardo'].map((id) => (
+          <div className={`crew-card ${CAST[id].hostile ? 'enemy' : ''}`} key={id} style={{ '--accent': CAST[id].color }}>
             <Portrait who={id} />
             <div className="crew-name">{CAST[id].name}</div>
             <div className="crew-role">{CAST[id].role}</div>

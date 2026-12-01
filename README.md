@@ -1,6 +1,6 @@
 # Esquadrão Fênix — Campanha de Metas Sesc & Senac Ceará
 
-Jogo de nave 3D no navegador com **voo livre 360°** e clima de batalha espacial épica.
+Jogo de nave 3D no navegador no estilo **on-rails** (como Star Fox): a esquadrilha avança sozinha e você desvia e atira. Clima de batalha espacial épica.
 Feito com React + Vite + Three.js + React Three Fiber + Drei + Postprocessing.
 
 ## Rodar localmente
@@ -14,9 +14,7 @@ npm run dev
 
 | Ação | Tecla |
 | --- | --- |
-| Pilotar (voo livre 360°) | Mouse: aponte para onde quer virar (o centro da tela = reto) |
-| Subir / descer o nariz | W / S (ou setas ↑ ↓) |
-| Virar para os lados | A / D (ou setas ← →) |
+| Mover a nave na tela | Mouse, WASD ou setas |
 | Olhar para trás | V (segure) |
 | Trocar visão: perseguição → **dentro da nave (cabine)** → distante | T ou botão 👁 |
 | Atirar | Clique ou Espaço (segure) — a mira trava sozinha em inimigos perto do centro |
@@ -30,9 +28,14 @@ npm run dev
 
 No celular: joystick na tela (ou arrastar o dedo) para pilotar e botões de tiro, turbo, giro, míssil e bomba.
 
-O **radar** (canto superior direito) mostra tudo em volta da nave; inimigos fora da tela aparecem como
-**setas vermelhas na borda**, e os visíveis ganham colchetes (vermelho = inimigo, verde = cápsula de meta,
-rosa = chefe).
+O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis ganham colchetes
+(vermelho = inimigo, verde = cápsula de meta, rosa = chefe). O escudo se recupera sozinho depois de 3 s sem levar dano.
+
+## Vilão
+
+**Lorde Eduardo Cavalcante**, Imperador da Armada do Caos, fala pelo rádio no começo de cada missão, quando chegam
+as naves-mãe, na entrada da atmosfera e no fim da batalha final. O avatar é gerado a partir da foto por
+`scripts/make-villain.py` (traço de quadrinhos, capuz escuro, luz vermelha e o emblema da Armada).
 
 ## Campanha
 
@@ -41,11 +44,11 @@ Cada missão tem duas etapas: **combate em órbita** e, na metade do prazo, a **
 
 | # | Org. | Missão | Órbita → Atmosfera | Meta | Naves-mãe |
 | --- | --- | --- | --- | --- | --- |
-| 1 | SENAC | Campanha de Matrículas | Terra → **céu de Fortaleza-CE** | 22 matrículas | Leviatã (sobre Fortaleza) |
-| 2 | SESC | Saúde & Odontologia | Lua → superfície lunar | 10 atendimentos | Colmeia-Mãe |
-| 3 | SENAC | Ativo Aula | Marte → Valles Marineris | 28 turmas | Titã · Leviatã |
-| 4 | SESC | Turismo Social & Cultura | Júpiter → topo das nuvens | 12 passageiros | Colmeia-Mãe |
-| 5 | FECOMÉRCIO | Ouvidoria em Dia | Saturno → tempestade | 34 respostas | Leviatã · Titã · Colmeia-Mãe |
+| 1 | SENAC | Campanha de Matrículas | Terra → **céu de Fortaleza-CE** | 16 matrículas | Leviatã (sobre Fortaleza) |
+| 2 | SESC | Saúde & Odontologia | Lua → superfície lunar | 8 atendimentos | Colmeia-Mãe |
+| 3 | SENAC | Ativo Aula | Marte → Valles Marineris | 20 turmas | Titã · Leviatã |
+| 4 | SESC | Turismo Social & Cultura | Júpiter → topo das nuvens | 9 passageiros | Colmeia-Mãe |
+| 5 | FECOMÉRCIO | Ouvidoria em Dia | Saturno → tempestade | 24 respostas | Leviatã · Titã · Colmeia-Mãe |
 | 6 | SESC + SENAC | Fechamento Anual de Metas | Bloqueio em órbita → **amanhecer sobre Fortaleza** | Destruir a Fortaleza do Caos | Titã |
 
 O solo de Fortaleza usa **imagens de satélite reais** baixadas na hora pelo navegador (Esri World Imagery;
@@ -84,7 +87,7 @@ Os arquivos grandes (modelos e texturas) ficam no repositório público
 | --- | --- |
 | `src/gameState.js` | Estado mutável, `CONFIG` (voo/ajustes), `ENEMY_TYPES`, `MOTHERSHIP_TYPES`, `MISSIONS`, colisões e alvos |
 | `src/Director.jsx` | Roteiro da missão: etapas, nascimento de inimigos e naves-mãe, chefe e rádio |
-| `src/Player.jsx` | Voo livre 360° (quaternions), câmera de perseguição, mira automática, cinemática de reentrada |
+| `src/Player.jsx` | Trilho on-rails, movimento no quadrado, câmeras (perseguição, cabine, distante), mira automática, reentrada |
 | `src/Enemies.jsx` / `src/Motherships.jsx` / `src/Boss.jsx` | Inimigos, naves-mãe e chefe |
 | `src/Lasers.jsx` / `src/EnemyLasers.jsx` / `src/Missiles.jsx` | Tiros, bomba, mísseis e drone |
 | `src/Space.jsx` / `src/Surface.jsx` | Planetas em órbita e subfase planetária (Fortaleza, Lua, Marte, Júpiter, Saturno) |

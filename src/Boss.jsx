@@ -25,6 +25,7 @@ const local = new THREE.Vector3()
 const UP = new THREE.Vector3(0, 1, 0)
 const look = new THREE.Matrix4()
 const qLook = new THREE.Quaternion()
+const tmpRel = new THREE.Vector3()
 const FLIP = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)
 
 export default function Boss() {
@@ -52,7 +53,8 @@ export default function Boss() {
       active: false,
       state: 'idle', // idle | enter | fight | dying
       pos: new THREE.Vector3(0, 8, -480),
-      anchor: new THREE.Vector3(), // centro do "oito" que a fortaleza descreve
+      anchor: new THREE.Vector3(), // centro do "oito" que a fortaleza descreve (acompanha o trilho)
+      rel: new THREE.Vector3(), // posição relativa ao trilho durante a entrada
       quat: new THREE.Quaternion(),
       inv: new THREE.Quaternion(),
       vel: new THREE.Vector3(),
@@ -145,11 +147,9 @@ export default function Boss() {
       boss.active = true
       boss.state = 'enter'
       boss.t = 0
-      // Surge longe, à frente do jogador, e se aproxima até a distância de combate
-      boss.anchor.copy(game.shipPos).addScaledVector(game.shipFwd, 190)
-      boss.anchor.y = Math.max(boss.anchor.y, game.ground + 260)
-      boss.pos.copy(game.shipPos).addScaledVector(game.shipFwd, 700)
-      boss.pos.y = boss.anchor.y + 120
+      // Surge lá no fundo, acima, e desce até a distância de combate à frente da esquadrilha
+      boss.rel.set(0, 90, -650)
+      boss.pos.addVectors(game.rail, boss.rel)
     }
     game.damageBossArea = () => {} // (dano em área agora passa por damageArea/collectTargets)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,17 +171,20 @@ export default function Boss() {
     const prevY = boss.pos.y
     const prevZ = boss.pos.z
 
+    // Âncora do combate: sempre 125 unidades à frente do trilho (a fortaleza "voa junto")
+    boss.anchor.set(0, 14, -125).add(game.rail)
     if (boss.state === 'enter') {
-      // Entrada: desce do céu até a posição de combate (invulnerável)
-      boss.pos.lerp(boss.anchor, damp(0.7, dt))
+      // Entrada: desce do céu até a posição de combate (invulnerável), em coordenadas do trilho
+      boss.rel.lerp(tmpRel.set(0, 14, -125), damp(0.7, dt))
+      boss.pos.addVectors(game.rail, boss.rel)
       if (boss.t > 6) {
         boss.state = 'fight'
         boss.t = 0
       }
     } else if (boss.state === 'fight') {
       const t = boss.t
-      // Movimento em "oito" em volta da âncora: x = sen(0,35t)·40, y = sen(0,6t)·12, z = sen(0,7t)·30
-      boss.pos.set(boss.anchor.x + Math.sin(t * 0.35) * 40, boss.anchor.y + Math.sin(t * 0.6) * 12, boss.anchor.z + Math.sin(t * 0.7) * 30)
+      // Movimento em "oito" em volta da âncora: x = sen(0,35t)·16, y = sen(0,6t)·6, z = sen(0,7t)·12
+      boss.pos.set(boss.anchor.x + Math.sin(t * 0.35) * 16, boss.anchor.y + Math.sin(t * 0.6) * 6, boss.anchor.z + Math.sin(t * 0.7) * 12)
       const turretsUp = anyTurret()
 
       // ---- Ataques ----
@@ -193,7 +196,7 @@ export default function Boss() {
           dir.copy(game.shipPos).addScaledVector(game.shipVel, tu.pos.distanceTo(game.shipPos) / 70 * 0.7).sub(tu.pos)
           dir.x += rand(-2, 2)
           game.fireEnemyLaser(tu.pos, dir, 70, 'bolt')
-          tu.fireT = rand(1.0, 1.6)
+          tu.fireT = rand(1.6, 2.4)
         }
       }
       if (!turretsUp) {
@@ -206,7 +209,7 @@ export default function Boss() {
             dir.set(Math.cos(a) * 0.45, Math.sin(a) * 0.35, 1).applyQuaternion(boss.quat)
             game.fireEnemyLaser(world, dir, 45, 'plasma')
           }
-          boss.burstT = 2.3
+          boss.burstT = 3.2
         }
         // Tiros mirados em trio
         boss.fireT -= dt
@@ -279,6 +282,7 @@ export default function Boss() {
       boss.dyingT += dt
       if (boss.dyingT > 0.6) game.timeScale = 1
       boss.pos.y -= dt * 6 // despenca sobre o mar de Fortaleza
+      boss.pos.addScaledVector(game.railVel, dt * 0.85) // e continua quase acompanhando a esquadrilha
       boss.boomT -= dt
       if (boss.boomT <= 0) {
         boss.boomT = 0.12

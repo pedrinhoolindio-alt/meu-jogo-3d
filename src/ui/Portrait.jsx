@@ -117,7 +117,7 @@ export default function Portrait({ who, talking }) {
   const c = CAST[who]
   if (c.photo) {
     return (
-      <div className={`portrait photo-portrait ${c.holo ? 'holo' : ''} ${talking ? 'talking' : ''}`} style={{ '--accent': c.color }}>
+      <div className={`portrait photo-portrait ${c.holo ? 'holo' : ''} ${c.hostile ? 'villain' : ''} ${talking ? 'talking' : ''}`} style={{ '--accent': c.color }}>
         <img src={photoUrl(c.photo)} alt={c.name} draggable={false} />
         <div className="pp-tint" />
         <div className="pp-scan" />

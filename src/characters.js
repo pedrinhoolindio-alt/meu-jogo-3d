@@ -34,6 +34,13 @@ export const CAST = {
     color: '#9dff8a',
     photo: 'alan',
   },
+  eduardo: {
+    name: 'Lorde Eduardo Cavalcante',
+    role: 'Imperador da Armada do Caos',
+    color: '#ff2a3a',
+    photo: 'eduardo',
+    hostile: true, // transmissão inimiga (moldura vermelha com interferência)
+  },
   korrath: {
     name: 'Almirante Vex Korrath',
     role: 'Armada do Caos Operacional',
@@ -44,6 +51,16 @@ export const CAST = {
 
 const l = (who, text) => ({ who, text })
 
+// Falas do vilão: uma por missão na abertura, mais provocações em momentos-chave
+const VILLAIN_INTRO = [
+  'Esquadrão Fênix... Eu sou Eduardo Cavalcante, Imperador da Armada do Caos. As matrículas de Fortaleza agora pertencem a mim.',
+  'Vocês chamam isso de atendimento? Minha Colmeia-Mãe vai lotar cada agenda até o último horário.',
+  'Turmas confirmadas? Eu adio todas. Espectros, tragam-me a nave do Pedro.',
+  'Nenhum ônibus sai de Júpiter sem a minha autorização. Bloqueiem as rotas!',
+  'Mil manifestações pendentes... e cada uma delas tem a minha assinatura.',
+  'Hoje o amanhecer de Fortaleza será vermelho. Korrath, prepare a fortaleza. Eu mesmo vou assistir à queda do Fênix.',
+]
+
 export const LINES = {
   briefing: [l('roberta', 'Esquadrão Fênix, aqui é a comandante Roberta. As metas do Sesc e do Senac dependem de vocês. Pedro, você lidera!')],
   briefing2: [l('janiele', 'Janiele na sua asa esquerda, Pedro. Equipe pronta — vamos mostrar como se voa!')],
@@ -51,6 +68,22 @@ export const LINES = {
   wave2: [l('ivone', 'Centro de Comando: bombardeiros pesados no radar. Derrubem antes que alcancem a Aurora!')],
   bossWarning: [l('ivone', 'Alerta máximo! Assinatura gigante saindo do hiperespaço... é a Fortaleza Korrath!')],
   bossTaunt: [l('korrath', 'Fechamento de metas? Não enquanto o Caos Operacional existir! Fortaleza, abrir fogo!')],
+  villainIntro: VILLAIN_INTRO.map((t) => l('eduardo', t)),
+  villainMother: [
+    l('eduardo', 'Contemplem o poder da minha frota. Nenhum escudo do Sesc resiste a uma nave-mãe.'),
+    l('eduardo', 'Mais uma nave-mãe, Pedro. Eu tenho quantas forem necessárias.'),
+  ],
+  villainMotherDown: [
+    l('eduardo', 'Uma nave-mãe inteira... Impressionante. Mas o Império não perdoa.'),
+    l('eduardo', 'Você destrói minhas naves, mas não destrói o Caos Operacional!'),
+  ],
+  villainEntry: [l('eduardo', 'Desçam atrás de mim se tiverem coragem. O céu de Fortaleza é meu território.')],
+  villainLowShield: [
+    l('eduardo', 'Sinto o seu escudo falhando, Pedro. Junte-se a mim e as metas serão suas.'),
+    l('eduardo', 'Renda-se. Sua equipe não pode salvá-lo agora.'),
+  ],
+  villainBoss: [l('eduardo', 'Korrath, falhe comigo e será transferido para o setor de arquivo morto. ATAQUE!')],
+  villainDefeat: [l('eduardo', 'Isto não acabou, Esquadrão Fênix... O Imperador sempre volta no próximo exercício fiscal!')],
   bossTip: [l('alan', 'A fortaleza está sobre Fortaleza! O núcleo tem escudo: derrubem as quatro torres primeiro!')],
 
   // Elogios da chefe da equipe em marcos de pontuação (ordem dos marcos no Director)

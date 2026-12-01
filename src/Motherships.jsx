@@ -217,9 +217,11 @@ export default function Motherships() {
     m.bays = L.bays.map((b) => b.clone().multiplyScalar(T.scale))
   }
 
+  // Ponto de cruzeiro RELATIVO ao trilho: sempre à frente da esquadrilha, cruzando a tela devagar
+  // (na atmosfera fica acima da rota, pairando sobre a cidade)
   function pickWaypoint(m) {
-    if (game.stage === 'surface') m.waypoint.set(rand(-1400, 1400), game.ground + rand(380, 560), rand(-1400, 1400))
-    else m.waypoint.set(rand(-450, 450), rand(-160, 160), rand(-450, 450))
+    const surface = game.stage === 'surface'
+    m.waypoint.set(rand(-130, 130), surface ? rand(45, 95) : rand(-30, 55), rand(-380, -250))
   }
 
   function spawnMothership(type) {
@@ -234,13 +236,10 @@ export default function Motherships() {
     m.name = MOTHERSHIP_TYPES[type].name
     m.layout = layoutCache.get(type) || null
     m.needsSetup = true
-    // Chega pelo hiperespaço à frente do jogador (um pouco para o lado), cruzando a visão dele
-    tmp.crossVectors(game.shipFwd, UP).normalize()
-    m.pos.copy(game.shipPos).addScaledVector(game.shipFwd, 430).addScaledVector(tmp, rand(-120, 120))
-    if (game.stage === 'surface') m.pos.y = game.ground + rand(420, 520)
-    else m.pos.y = game.shipPos.y + rand(30, 90)
+    // Chega pelo hiperespaço lá no fundo, à frente da esquadrilha
     pickWaypoint(m)
-    tmp.subVectors(m.waypoint, m.pos).normalize()
+    m.pos.set(m.waypoint.x * 0.6, m.waypoint.y, -560).add(game.rail)
+    tmp.set(-Math.sign(m.waypoint.x || 1), 0, 0.15).normalize() // de lado (mostra o casco inteiro)
     look.lookAt(tmp2.set(0, 0, 0), tmp, UP) // +Z do modelo aponta para o rumo
     m.quat.setFromRotationMatrix(look).multiply(FLIP)
     const s = slots.current[i]
@@ -285,18 +284,21 @@ export default function Motherships() {
       // ---------------- Movimento: cruzeiro lento rumo a pontos aleatórios ----------------
       const forward = tmp.set(0, 0, 1).applyQuaternion(m.quat)
       if (m.state !== 'dying') {
-        if (m.pos.distanceToSquared(m.waypoint) < 160 * 160) pickWaypoint(m)
-        // Vira devagar (slerp) até o nariz (+Z) apontar para o ponto
-        tmp2.subVectors(m.waypoint, m.pos).normalize()
+        // Destino no mundo = trilho + ponto relativo
+        aim.addVectors(game.rail, m.waypoint)
+        if (m.pos.distanceToSquared(aim) < 45 * 45) pickWaypoint(m)
+        // Vira devagar (slerp) até o nariz (+Z) apontar para o ponto (no referencial do trilho)
+        tmp2.subVectors(aim, m.pos).normalize()
         look.lookAt(aim.set(0, 0, 0), tmp2, UP)
         qTarget.setFromRotationMatrix(look).multiply(FLIP)
         m.quat.slerp(qTarget, damp(0.12, dt))
-        m.vel.copy(forward).multiplyScalar(T.speed * (m.state === 'warp' ? 1 + Math.max(0, 1.2 - m.t) * 60 : 1))
+        // Velocidade própria (cruzeiro) + velocidade do trilho (acompanha a esquadrilha)
+        m.vel.copy(forward).multiplyScalar(T.speed * 2.5)
       } else {
         // Afundando/derivando enquanto explode
         m.vel.y -= (game.stage === 'surface' ? 9 : 2) * dt
       }
-      m.pos.addScaledVector(m.vel, dt)
+      m.pos.addScaledVector(m.vel, dt).addScaledVector(game.railVel, dt)
       m.inv.copy(m.quat).invert()
 
       // Posições das peças no mundo: mundo = posição + rotação · local

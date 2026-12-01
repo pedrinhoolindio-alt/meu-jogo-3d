@@ -1,14 +1,13 @@
 // src/Player.jsx
-// Nave do jogador em VOO LIVRE 360°: ela voa sempre para a frente e o jogador gira o nariz
-// (mouse como joystick virtual, WASD/setas ou joystick de toque). A câmera persegue por trás.
+// Nave do jogador no estilo ON-RAILS (Star Fox): a esquadrilha avança sozinha pelo trilho e o
+// jogador move a nave num quadrado em volta dele (mouse, WASD/setas ou joystick). A câmera vai atrás.
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { game, CONFIG, damp, bestTarget } from './gameState'
+import { game, CONFIG, BOUNDS, damp, bestTarget } from './gameState'
 import { Ship, M } from './models'
 import Cockpit from './Cockpit'
 import { sfx, setEngine } from './audio'
-import { planetDirection } from './Space'
 import { arriveSurface, finishEntry } from './flow'
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils
@@ -19,8 +18,6 @@ const Y = new THREE.Vector3(0, 1, 0)
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
 const qTmp = new THREE.Quaternion()
 const qTmp2 = new THREE.Quaternion()
-const smoothQ = new THREE.Quaternion() // rotação suavizada da câmera (o "atraso" que dá peso)
-const camPos = new THREE.Vector3(0, 3, 12)
 const fwd = new THREE.Vector3()
 const up = new THREE.Vector3()
 const right = new THREE.Vector3()
@@ -28,6 +25,8 @@ const tmp = new THREE.Vector3()
 const tmp2 = new THREE.Vector3()
 const desired = new THREE.Vector3()
 const lookM = new THREE.Matrix4()
+const qEuler = new THREE.Euler()
+const camRel = new THREE.Vector3(0, 3.1, 12.5) // câmera relativa ao trilho (on-rails)
 const Z = new THREE.Vector3(0, 0, 1)
 const qRoll = new THREE.Quaternion()
 // Visões da câmera (tecla T / botão VISÃO): perseguição, de dentro da nave e distante
@@ -39,12 +38,6 @@ let wasOrbit = false
 // Curva "ease in-out": começa e termina devagar (usada no giro evasivo)
 const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2)
 
-// Zona morta do mouse: perto do centro não gira; na borda (75% da meia-tela) gira no máximo
-function deadzone(v) {
-  const a = Math.abs(v)
-  const dz = CONFIG.mouseDeadzone
-  return Math.sign(v) * clamp((a - dz) / (0.75 - dz), 0, 1)
-}
 
 // Bainha de plasma da reentrada: casca com brilho na borda (efeito Fresnel)
 const plasmaVertex = /* glsl */ `
@@ -97,7 +90,7 @@ export default function Player() {
     // Voltando do 360°: a câmera "voa" suavemente de onde estava até a posição de perseguição
     if (wasOrbit) {
       wasOrbit = false
-      camPos.copy(cam.position)
+      camRel.subVectors(cam.position, game.rail)
       cam.up.copy(Y)
     }
     // Trava o delta: evita "teleporte" ao voltar de outra aba.
@@ -108,11 +101,13 @@ export default function Player() {
     // Nova missão: volta a nave para o centro da arena, nivelada, apontando para −Z
     if (game.resetShip) {
       game.resetShip = false
+      game.rail.set(0, 0, 0)
+      game.offset.set(0, 0)
+      game.target.set(0, 0)
       s.position.set(0, 0, 0)
       s.quaternion.identity()
-      smoothQ.identity()
       turn.current.x = turn.current.y = 0
-      camPos.copy(CONFIG.cameraOffset)
+      camRel.copy(CONFIG.cameraOffset)
     }
     const playing = game.phase === 'playing'
     const entering = playing && game.stage === 'entry'
@@ -129,58 +124,33 @@ export default function Player() {
       // Congelado entre missões
     } else {
       // ======================= 1) COMANDOS =======================
-      // turnX > 0 = virar para a direita · turnY > 0 = levantar o nariz
-      let tx = 0
-      let ty = 0
+      // ON-RAILS (estilo Star Fox): a esquadrilha avança sozinha pelo "trilho" (game.rail) e o
+      // jogador só move a nave dentro de um quadrado imaginário em volta dele (BOUNDS).
       if (playing && !entering) {
         const kx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0)
         const ky = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)
-        tx = kx + (game.stickX || 0)
-        ty = ky + (game.stickY || 0)
-        // Mouse como joystick virtual: quanto mais longe do centro, mais rápido gira
+        const sx = kx + (game.stickX || 0)
+        const sy = ky + (game.stickY || 0)
         if (game.mouseActive) {
-          tx += deadzone(game.mouse.x)
-          ty += deadzone(game.mouse.y)
+          // Mouse: a posição na tela (-1..1) vira direto a posição desejada no quadrado
+          game.target.set(game.mouse.x * BOUNDS.x, game.mouse.y * BOUNDS.y)
         }
-        tx = clamp(tx, -1, 1)
-        ty = clamp(ty, -1, 1)
-
-        // ---------------- Limites da área de combate ----------------
-        // Fora do limite, o piloto automático puxa o nariz para o centro (peso w de 0 a 1)
-        const surface = game.stage === 'surface'
-        if (surface) {
-          tmp.set(-s.position.x, 0, -s.position.z) // centro horizontal da cidade
-          const dist = Math.hypot(s.position.x, s.position.z)
-          const w = clamp((dist - CONFIG.surfaceRadius) / 250, 0, 1)
-          game.outOfBounds = w > 0
-          if (w > 0) {
-            tmp.applyQuaternion(game.shipQuatInv).normalize()
-            tx = lerp(tx, tmp.z > 0.3 ? 1 : clamp(tmp.x * 3, -1, 1), w)
-          }
-          // Altitude: perto do chão levanta o nariz; muito alto, abaixa
-          const alt = s.position.y - game.ground
-          const low = clamp((CONFIG.minAltitude + 45 - alt) / 45, 0, 1)
-          const high = clamp((alt - CONFIG.maxAltitude) / 80, 0, 1)
-          game.lowAltitude = low > 0.3
-          if (low > 0) ty = lerp(ty, Math.max(ty, 0.9), low)
-          if (high > 0) ty = lerp(ty, -0.7, high)
-        } else {
-          const dist = s.position.length()
-          const w = clamp((dist - CONFIG.arenaRadius) / 120, 0, 1)
-          game.outOfBounds = w > 0
-          game.lowAltitude = false
-          if (w > 0) {
-            // Direção do centro no espaço LOCAL da nave: x>0 = à direita, y>0 = acima, z>0 = atrás
-            tmp.copy(s.position).negate().applyQuaternion(game.shipQuatInv).normalize()
-            tx = lerp(tx, tmp.z > 0.3 ? 1 : clamp(tmp.x * 3, -1, 1), w)
-            ty = lerp(ty, clamp(tmp.y * 3, -1, 1), w)
-          }
-        }
+        // Teclado / joystick: empurram o alvo a 22 unidades por segundo
+        game.target.x = clamp(game.target.x + sx * 22 * dt, -BOUNDS.x, BOUNDS.x)
+        game.target.y = clamp(game.target.y + sy * 22 * dt, -BOUNDS.y, BOUNDS.y)
       }
-      // O comando chega ao valor pedido de forma suave (sem trancos)
-      const tr = damp(CONFIG.turnResponse, dt)
-      turn.current.x = lerp(turn.current.x, tx, tr)
-      turn.current.y = lerp(turn.current.y, ty, tr)
+      // A nave persegue o alvo com lerp (damp): quanto maior o 6, mais "nervosa"
+      const ox = game.offset.x
+      const oy = game.offset.y
+      game.offset.x = lerp(ox, game.target.x, damp(6, dt))
+      game.offset.y = lerp(oy, game.target.y, damp(6, dt))
+      // Velocidade lateral/vertical da nave dentro do quadrado (usada para inclinar)
+      const vx = (game.offset.x - ox) / dt
+      const vy = (game.offset.y - oy) / dt
+      turn.current.x = lerp(turn.current.x, clamp(vx / 14, -1, 1), damp(8, dt))
+      turn.current.y = lerp(turn.current.y, clamp(vy / 10, -1, 1), damp(8, dt))
+      game.outOfBounds = false
+      game.lowAltitude = false
 
       // ---------------- Turbo (Shift / Touch) ----------------
       const wantBoost = playing && !entering && (k.ShiftLeft || k.ShiftRight || game.touchBoost) && game.boost > 0.05
@@ -197,51 +167,49 @@ export default function Player() {
       }
       game.rollRequest = 0
 
-      // ======================= 2) ROTAÇÃO (quaternions) =======================
-      // Girar em torno dos eixos LOCAIS da nave = multiplicar à direita: q = q · qGuinada · qArfagem
-      //  - guinada: eixo Y local, ângulo negativo vira o nariz (−Z) para a direita
-      //  - arfagem: eixo X local, ângulo positivo levanta o nariz
+      // ---------------- Escudo se recupera sozinho (3 s sem levar dano) ----------------
+      if (playing) {
+        game.hurtT = (game.hurtT || 0) + dt
+        if (game.hurtT > 3 && game.shield > 0) game.shield = Math.min(CONFIG.maxShield, game.shield + CONFIG.shieldRegen * dt)
+      }
+
+      // ======================= 2) TRILHO =======================
+      // O trilho anda para −Z: trilho.z −= velocidade · dt  (turbo = mais rápido)
+      const entryBoost = entering && game.entryT < 3.6 ? 130 : 0
+      const targetSpeed = playing ? entryBoost || (game.boosting ? CONFIG.boostSpeed : CONFIG.flySpeed) : 0
+      game.speed = lerp(game.speed, targetSpeed, damp(entering ? 1.2 : 2.5, dt))
+      game.railVel.set(0, 0, -game.speed)
+      game.rail.addScaledVector(game.railVel, dt)
+
+      // ======================= 3) ROTAÇÃO =======================
+      // Arfagem e guinada leves na direção do movimento (a mira continua à frente)
       const q = s.quaternion
       if (!entering) {
-        qTmp.setFromAxisAngle(Y, -turn.current.x * CONFIG.yawRate * dt)
-        qTmp2.setFromAxisAngle(X, turn.current.y * CONFIG.pitchRate * dt)
-        q.multiply(qTmp).multiply(qTmp2)
-
-        // Nivelamento automático: gira em torno do eixo de voo até o "teto" da nave apontar
-        // para cima. desejado = cima do mundo projetado no plano perpendicular ao nariz:
-        //   D = UP − F·(F·UP).  Ângulo com sinal entre U (cima da nave) e D: atan2(F·(U×D), U·D)
-        fwd.set(0, 0, -1).applyQuaternion(q)
-        up.set(0, 1, 0).applyQuaternion(q)
-        desired.copy(WORLD_UP).addScaledVector(fwd, -fwd.dot(WORLD_UP))
-        if (desired.lengthSq() > 0.02) {
-          desired.normalize()
-          const ang = Math.atan2(fwd.dot(tmp.crossVectors(up, desired)), up.dot(desired))
-          // Mais fraco quando a nave aponta quase na vertical (no meio de um looping)
-          const strength = CONFIG.autoLevel * (1 - Math.abs(fwd.y)) * dt
-          qTmp.setFromAxisAngle(fwd, ang * Math.min(1, strength))
-          q.premultiply(qTmp) // eixo do MUNDO → multiplica à esquerda
-        }
-        q.normalize()
+        qEuler.set(turn.current.y * 0.22, -turn.current.x * 0.18, 0, 'YXZ')
+        qTmp.setFromEuler(qEuler)
+        q.slerp(qTmp, damp(8, dt))
       } else {
         // ======================= CINEMÁTICA DE ENTRADA NA ATMOSFERA =======================
         game.entryT += raw
         const t = game.entryT
         if (t < 3.6) {
-          // Aponta o nariz para o planeta (slerp até a rotação que "olha" para ele)
-          planetDirection(tmp)
-          lookM.lookAt(s.position, tmp2.copy(s.position).add(tmp), WORLD_UP)
-          qTmp.setFromRotationMatrix(lookM)
-          q.slerp(qTmp, damp(1.6, raw))
+          // Mergulha: nariz para baixo e o trilho desce rumo ao planeta
+          qEuler.set(-0.55 * smoothstep(t, 0, 1.2), 0, 0, 'YXZ')
+          qTmp.setFromEuler(qEuler)
+          q.slerp(qTmp, damp(3, raw))
+          game.rail.y -= 70 * smoothstep(t, 0.4, 1.4) * raw
+          game.offset.lerp(tmp2.set(0, 0, 0), damp(2, raw))
           game.shake = Math.max(game.shake, smoothstep(t, 1.2, 3.2) * 0.9)
           if (Math.random() < 0.6) game.fx.sparks(tmp.copy(s.position).addScaledVector(fwd.set(0, 0, 1).applyQuaternion(q), 3), 'orange', 1)
         } else if (!game.arrived) {
           // No auge do clarão: troca o cenário para a superfície (o fade esconde o corte)
           game.arrived = true
           arriveSurface()
-          s.position.set(0, game.ground + 300, 1500)
-          // Chega nivelando, de nariz levemente para baixo, rumo ao norte (−Z)
+          game.rail.set(0, game.ground + CONFIG.railAltitude, CONFIG.surfaceStartZ)
+          game.offset.set(0, 0)
+          game.target.set(0, 0)
           q.setFromAxisAngle(X, -0.12)
-          smoothQ.copy(q)
+          camRel.copy(CONFIG.cameraOffset)
         }
         if (t >= CONFIG.entryDuration) {
           game.arrived = false
@@ -249,29 +217,19 @@ export default function Player() {
         }
       }
 
-      // Vetores da nave no mundo (publicados para os outros sistemas)
+      // ======================= 4) POSIÇÃO =======================
+      // nave = trilho + deslocamento dentro do quadrado (+ deslize lateral do giro evasivo)
+      if (game.rollTimer > 0) game.offset.x = clamp(game.offset.x + game.rollDir * 9 * dt, -BOUNDS.x, BOUNDS.x)
+      s.position.set(game.rail.x + game.offset.x, game.rail.y + game.offset.y, game.rail.z)
       fwd.set(0, 0, -1).applyQuaternion(q)
-      up.set(0, 1, 0).applyQuaternion(q)
-      right.set(1, 0, 0).applyQuaternion(q)
+      game.shipVel.copy(game.railVel)
 
-      // ======================= 3) MOVIMENTO =======================
-      // Velocidade escalar suavizada; posição = posição + frente · velocidade · dt
-      const entryBoost = entering && game.entryT < 3.6 ? 150 : 0
-      const targetSpeed = playing ? (entryBoost || (game.boosting ? CONFIG.boostSpeed : CONFIG.flySpeed)) : 0
-      game.speed = lerp(game.speed, targetSpeed, damp(entering ? 1.2 : 2.5, dt))
-      s.position.addScaledVector(fwd, game.speed * dt)
-      game.shipVel.copy(fwd).multiplyScalar(game.speed)
-      // O giro evasivo também desliza a nave para o lado (eixo "direita" local)
-      if (game.rollTimer > 0) s.position.addScaledVector(right, game.rollDir * 9 * dt)
-      // Nunca atravessa o chão
-      if (game.stage === 'surface' || (entering && game.arrived)) s.position.y = Math.max(s.position.y, game.ground + 8)
-
-      // ======================= 4) INCLINAÇÃO VISUAL =======================
-      // Inclina as asas para dentro da curva (roll) e empina um pouco ao subir (pitch)
+      // ======================= 5) INCLINAÇÃO VISUAL =======================
+      // Inclina as asas para dentro da curva (roll) ao mover para os lados
       const rt = damp(6, dt)
       const b = bank.current
-      b.rotation.x = lerp(b.rotation.x, turn.current.y * 0.18, rt)
-      let roll = lerp(b.userData.roll || 0, -turn.current.x * 0.85, rt)
+      b.rotation.x = lerp(b.rotation.x, turn.current.y * 0.12, rt)
+      let roll = lerp(b.userData.roll || 0, -turn.current.x * 0.7, rt)
       b.userData.roll = roll
       if (game.rollTimer > 0) {
         game.rollTimer -= dt
@@ -317,10 +275,7 @@ export default function Player() {
     crosshair.current.scale.setScalar(1.6 * (1 + game.hitMarker * 0.35))
     for (const m of crossMats.current) if (m) m.color.copy(game.assist ? red : green)
 
-    // ======================= 6) CÂMERA DE PERSEGUIÇÃO =======================
-    // A rotação da câmera persegue a da nave com slerp (atraso = sensação de peso).
-    // posição = nave + offset girado pela rotação suavizada
-    smoothQ.slerp(s.quaternion, damp(entering ? 2.5 : CONFIG.cameraFollow, raw))
+    // ======================= 6) CÂMERA =======================
     const back = game.lookBack && playing
     // Dentro da nave só durante o voo (no menu e entre missões fica a visão de fora)
     const inside = game.view === 'cockpit' && !back && game.phase !== 'title' && !dead
@@ -338,16 +293,26 @@ export default function Player() {
       tmp.copy(COCKPIT_EYE).applyQuaternion(s.quaternion).add(s.position)
       cam.position.set(tmp.x + (Math.random() - 0.5) * sh, tmp.y + (Math.random() - 0.5) * sh, tmp.z + (Math.random() - 0.5) * sh)
       cam.up.set(0, 1, 0).applyQuaternion(cam.quaternion)
-      camPos.copy(tmp) // ao voltar para fora, a câmera sai suavemente daqui
+      camRel.subVectors(tmp, game.rail) // ao voltar para fora, a câmera sai suavemente daqui
     } else {
-      const offset = back ? CONFIG.cameraBackOffset : game.view === 'far' ? FAR_OFFSET : CONFIG.cameraOffset
-      tmp.copy(offset).applyQuaternion(smoothQ).add(s.position)
-      camPos.lerp(tmp, damp(back ? 8 : 14, raw))
-      cam.position.set(camPos.x + (Math.random() - 0.5) * sh, camPos.y + (Math.random() - 0.5) * sh, camPos.z + (Math.random() - 0.5) * sh)
-      // Olha para um ponto à frente da nave, com o "teto" da câmera = teto suavizado da nave
-      cam.up.set(0, 1, 0).applyQuaternion(smoothQ)
-      if (back) tmp.copy(s.position).addScaledVector(game.shipFwd, -40)
-      else tmp.set(0, 0, game.view === 'far' ? -60 : -30).applyQuaternion(smoothQ).add(s.position)
+      // Câmera em coordenadas RELATIVAS ao trilho (assim ela não fica para trás com a velocidade):
+      // segue só uma parte do deslocamento da nave no quadrado → a nave "passeia" pela tela
+      const o = game.offset
+      if (back) tmp.set(o.x, o.y + 3.4, -15)
+      else if (game.view === 'far') tmp.set(o.x * 0.35, o.y * 0.35 + 7, 27)
+      else tmp.set(o.x * 0.55, o.y * 0.55 + CONFIG.cameraOffset.y, CONFIG.cameraOffset.z)
+      if (entering && game.entryT < 3.6) tmp.y += 4 * smoothstep(game.entryT, 0, 1.5) // sobe para ver o mergulho
+      // lerp = atraso que dá "peso" ao movimento
+      camRel.lerp(tmp, damp(back ? 8 : 5, raw))
+      cam.position.set(
+        game.rail.x + camRel.x + (Math.random() - 0.5) * sh,
+        game.rail.y + camRel.y + (Math.random() - 0.5) * sh,
+        game.rail.z + camRel.z + (Math.random() - 0.5) * sh
+      )
+      cam.up.set(0, 1, 0)
+      if (back) tmp.copy(s.position).add(tmp2.set(0, 0, 40))
+      else tmp.set(o.x * 0.85, o.y * 0.85, game.view === 'far' ? -60 : -30).add(game.rail)
+      if (entering && game.entryT < 3.6) tmp.y -= 18 * smoothstep(game.entryT, 0, 1.5)
       cam.lookAt(tmp)
     }
     // Cabine: acompanha a câmera; a nave por fora some (a câmera está dentro dela)

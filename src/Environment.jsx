@@ -40,8 +40,8 @@ function CapitalShips() {
   useFrame((state) => {
     const t = state.clock.elapsedTime
     // Fora da área de combate (raio 750), visíveis de longe
-    ally.current.position.set(620 + Math.sin(t * 0.05) * 15, 140 + Math.sin(t * 0.1) * 4, -1050)
-    enemy.current.position.set(-900 - Math.sin(t * 0.04) * 20, 260, -900)
+    ally.current.position.set(620 + Math.sin(t * 0.05) * 15, 140 + Math.sin(t * 0.1) * 4, -1050).add(game.rail)
+    enemy.current.position.set(-900 - Math.sin(t * 0.04) * 20, 260, -900).add(game.rail)
   })
   return (
     <>
@@ -63,7 +63,7 @@ function CapitalShips() {
 function randomFar(out) {
   const a = rand(0, Math.PI * 2)
   const el = rand(-0.3, 0.5)
-  return out.set(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)).multiplyScalar(rand(900, 1300))
+  return out.set(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)).multiplyScalar(rand(900, 1300)).add(game.rail)
 }
 
 const BOLTS = 40

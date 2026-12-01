@@ -92,6 +92,7 @@ export function startEntry() {
   game.clearEnemyLasers()
   ui.set({ banner: { id: Date.now(), title: 'ENTRADA NA ATMOSFERA', sub: m.place.split('→').pop().trim(), alert: false } })
   sayLine('entry', { priority: 3 })
+  sayLine('villainEntry', { priority: 2 })
 }
 
 // No auge do clarão: limpa o campo de batalha da órbita e troca o cenário para a superfície
@@ -112,6 +113,7 @@ export function finishEntry() {
     sayLine('bossWarning', { priority: 3 })
     sayLine('bossTaunt', { priority: 2 })
     sayLine('bossTip', { priority: 2 })
+    sayLine('villainBoss', { priority: 2 })
   } else {
     sayLine(m.surface === 'fortaleza' ? 'surface_fortaleza' : 'surface_' + m.surface, { priority: 2 })
   }

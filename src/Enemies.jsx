@@ -1,10 +1,12 @@
 // src/Enemies.jsx
-// Caças e naves médias da Armada do Caos em VOO LIVRE 3D: atacam de qualquer direção.
+// Caças e naves médias da Armada do Caos no estilo ON-RAILS (Star Fox):
+// a esquadrilha avança no "trilho" (game.rail) e os inimigos aparecem À FRENTE dela.
+// Toda a IA trabalha em coordenadas RELATIVAS ao trilho:  mundo = trilho + rel
 // Comportamentos (ENEMY_TYPES.ai):
-//  dogfight · passa atirando, arremete para longe e volta (Vespa, Lança, Espectro, Raptor)
-//  strafe   · passadas laterais atirando de lado (Corsário)
-//  standoff · mantém distância circulando e atira como torre (Ômega, Martelo, Ferrão, Arraia...)
-//  hunt     · persegue e colide (Agulha, Enxame)
+//  dogfight · entra, fica à frente costurando e atirando, depois passa raspando pela esquadrilha
+//  strafe   · cruza a tela de um lado para o outro atirando (Corsário)
+//  standoff · fica mais longe, como torre, e atira de tempos em tempos (Ômega, Martelo, Ferrão...)
+//  hunt     · para à frente e depois mergulha contra o jogador (Agulha, Enxame)
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -46,14 +48,16 @@ function leadPoint(from, speed, out, factor = 1) {
   return out.copy(game.shipPos).addScaledVector(game.shipVel, t * factor)
 }
 
-// Ponto de nascimento aleatório em volta do jogador (inclusive atrás e dos lados)
-export function spawnAround(out, minD = 240, maxD = 360) {
-  const a = rand(0, Math.PI * 2)
-  const el = rand(-0.4, 0.4)
-  out.set(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)).multiplyScalar(rand(minD, maxD)).add(game.shipPos)
-  if (game.stage === 'surface') out.y = clamp(out.y, game.ground + 70, game.ground + 650)
+// Ponto de nascimento à frente da esquadrilha (no fundo da tela): mundo = trilho + (x, y, z negativo)
+export function spawnAhead(out) {
+  out.set(rand(-40, 40), rand(-14, 18), rand(-340, -290)).add(game.rail)
+  if (game.stage === 'surface') out.y = Math.max(out.y, game.ground + 25)
   return out
 }
+export const spawnAround = spawnAhead
+
+// Altura mínima relativa ao trilho (na atmosfera, nunca abaixo de 20 unidades do chão)
+const minRelY = () => (game.stage === 'surface' ? game.ground - game.rail.y + 20 : -60)
 
 // Um "slot" do pool: o modelo 3D só é montado para o tipo que está usando o slot agora
 function Slot({ index, bind }) {
@@ -93,7 +97,10 @@ export default function Enemies() {
           pos: new THREE.Vector3(),
           vel: new THREE.Vector3(), // velocidade (direção × rapidez) — usada na previsão de tiro
           dir: new THREE.Vector3(0, 0, 1), // direção do nariz (unitária)
-          evade: new THREE.Vector3(),
+          rel: new THREE.Vector3(), // posição relativa ao trilho
+          rvel: new THREE.Vector3(), // velocidade relativa ao trilho
+          hold: new THREE.Vector3(), // ponto onde o inimigo "estaciona" à frente
+          holdT: 5,
           lock: new THREE.Vector3(), // ponto travado pelo Ferrão/Arpão
           hp: 1,
           state: 'attack',
@@ -130,12 +137,20 @@ export default function Enemies() {
     e.fireT = rand(1.2, Math.min(T.fireEvery, 4) + 1.2)
     e.target.r = T.radius
     if (opts.pos) e.pos.copy(opts.pos)
-    else spawnAround(e.pos)
+    else spawnAhead(e.pos)
+    e.rel.subVectors(e.pos, game.rail)
     // Nasce apontando para o jogador (ou na direção pedida, ex.: saindo do hangar da nave-mãe)
     if (opts.dir) e.dir.copy(opts.dir).normalize()
-    else e.dir.subVectors(game.shipPos, e.pos).normalize()
-    e.vel.copy(e.dir).multiplyScalar(T.speed)
-    e.state = T.ai === 'hunt' ? 'hunt' : 'attack'
+    else e.dir.set(0, 0, 1)
+    e.rvel.copy(e.dir).multiplyScalar(T.speed * 0.5)
+    e.vel.copy(game.railVel).add(e.rvel)
+    // Onde vai "estacionar" à frente da esquadrilha (o jogador fica perto de z = 0 relativo)
+    const far = T.ai === 'standoff'
+    e.hold.set(rand(-26, 26), rand(-9, 11), far ? -clamp(T.range * 0.85, 100, 170) : rand(-125, -80))
+    if (T.ai === 'strafe') e.hold.set(e.orbitSide * 70, rand(-8, 10), rand(-150, -100))
+    e.hold.y = Math.max(e.hold.y, minRelY() + 6)
+    e.holdT = far ? rand(16, 24) : T.ai === 'hunt' ? rand(0.8, 1.6) : rand(5, 8)
+    e.state = 'approach'
     // Monta o modelo certo neste slot (se mudou de tipo)
     const s = slots.current[i]
     if (s && s.type !== type) s.setType(type)
@@ -258,8 +273,8 @@ export default function Enemies() {
     const dt = frameDt(delta)
     if (!dt) return
     const playing = game.phase === 'playing' && game.stage !== 'entry'
-    // Os inimigos ficam mais agressivos a cada missão
-    const aggression = 1 - Math.min(game.missionIndex, 5) * 0.05
+    // Intervalo entre tiros: 50% mais calmo no começo, um pouco mais agressivo a cada missão
+    const aggression = 1.5 - Math.min(game.missionIndex, 5) * 0.05
     const surface = game.stage === 'surface'
 
     for (let i = 0; i < MAX; i++) {
@@ -280,67 +295,66 @@ export default function Enemies() {
       toShip.subVectors(game.shipPos, e.pos)
       const dist = toShip.length()
       toShip.divideScalar(dist || 1)
-      let speed = T.speed
+      const speed = T.speed
+      const rel = e.rel
 
-      // ================ Comportamento (máquina de estados) ================
-      if (e.state === 'hunt') {
-        // Perseguição pura no ponto previsto; acelera quando está perto
-        leadPoint(e.pos, T.speed * 1.5, desired, 0.5).sub(e.pos).normalize()
-        speed = T.speed * (dist < 80 ? 1.35 : 1)
-      } else if (T.ai === 'standoff') {
-        // Fica a uma distância "range" do jogador, circulando:
-        //   tangente = toShip × UP (perpendicular) · lado ;  + correção radial (dist − range)/range
-        side.crossVectors(toShip, UP).normalize().multiplyScalar(e.orbitSide)
-        const radial = clamp((dist - T.range) / T.range, -1, 1)
-        desired.copy(side).addScaledVector(toShip, radial * 1.6).normalize()
-        desired.y += Math.sin(e.t * 0.5 + e.seed) * 0.15
-        desired.normalize()
-      } else if (e.state === 'attack') {
-        // Mergulha no ponto previsto da nave (um pouco ao lado no Corsário)
-        leadPoint(e.pos, T.speed + 40, desired, 0.6)
-        if (T.ai === 'strafe') {
-          side.crossVectors(toShip, UP).normalize()
-          desired.addScaledVector(side, 28 * e.orbitSide)
+      // ================ Comportamento (coordenadas relativas ao trilho) ================
+      // Cada estado escolhe uma VELOCIDADE DESEJADA (desired) no referencial do trilho;
+      // a velocidade real (rvel) se aproxima dela com lerp → curvas suaves, sem trancos.
+      desired.set(0, 0, 0)
+      if (e.state === 'approach' || e.state === 'hold') {
+        // Ponto de espera com "costura": x += sen(t)·amplitude, y += cos(t)·amplitude/2
+        const amp = T.ai === 'standoff' ? 14 : 10
+        tmp.copy(e.hold)
+        if (e.state === 'hold' && T.ai !== 'strafe') {
+          tmp.x += Math.sin(e.t * 0.9 + e.seed) * amp
+          tmp.y += Math.cos(e.t * 0.7 + e.seed) * amp * 0.45
         }
-        desired.sub(e.pos).normalize()
-        // Chegou perto demais: arremete para longe e depois volta
-        if (dist < (T.ai === 'strafe' ? 45 : 38) || (e.stateT > 9 && dist < 120)) {
-          e.state = 'break'
-          e.stateT = 0
-          e.evade.copy(e.dir).add(tmp.set(rand(-1, 1), rand(-0.6, 0.6), rand(-1, 1))).normalize()
-        }
-      } else if (e.state === 'break') {
-        desired.copy(e.evade)
-        speed = T.speed * 1.15
-        if (e.stateT > rand(1.8, 2.6) || dist > 260) {
-          e.state = 'attack'
+        // Velocidade proporcional à distância até o ponto (chega desacelerando)
+        desired.subVectors(tmp, rel).multiplyScalar(1.6)
+        if (desired.length() > speed) desired.setLength(speed)
+        if (e.state === 'approach' && rel.distanceTo(e.hold) < 10) {
+          e.state = 'hold'
           e.stateT = 0
         }
+        if (e.state === 'hold') {
+          if (T.ai === 'strafe') {
+            // Corsário: cruza a tela para o outro lado
+            desired.set(-e.orbitSide * speed * 0.75, 0, 0)
+            if (Math.abs(rel.x) > 80 && Math.sign(rel.x) !== e.orbitSide) e.state = 'exit'
+          } else if (e.stateT > e.holdT) {
+            e.state = T.ai === 'hunt' ? 'dive' : 'exit'
+            e.stateT = 0
+          }
+        }
+      } else if (e.state === 'dive') {
+        // Agulha/Enxame: mergulha no jogador (posição relativa da nave = shipPos − trilho)
+        tmp.subVectors(game.shipPos, game.rail).sub(rel).normalize().multiplyScalar(speed * 1.25)
+        desired.copy(tmp)
+      } else if (e.state === 'exit') {
+        if (T.ai === 'standoff') desired.set(0, speed * 0.4, -speed) // recua para o fundo
+        else desired.set(Math.sign(rel.x || 1) * speed * 0.35, speed * 0.15, speed * 1.1) // passa raspando
       }
+      if (rel.y < minRelY() + 4) desired.y = Math.max(desired.y, 12)
+      e.rvel.lerp(desired, damp(e.state === 'dive' ? 3 : 2.2, dt))
+      rel.addScaledVector(e.rvel, dt)
+      rel.y = Math.max(rel.y, minRelY())
+      // Mundo = trilho + relativo ;  velocidade no mundo = velocidade do trilho + relativa
+      e.pos.addVectors(game.rail, rel)
+      e.vel.addVectors(game.railVel, e.rvel)
 
-      // Na atmosfera: evita o chão e não sobe demais
-      if (surface) {
-        const alt = e.pos.y - game.ground
-        if (alt < 50) desired.y = Math.max(desired.y, (50 - alt) / 30)
-        if (alt > 750) desired.y = Math.min(desired.y, -0.4)
-        desired.normalize()
-      }
-      // Muito longe: volta para a briga
-      if (dist > 420) desired.copy(toShip)
-
-      // Gira o nariz com a curva máxima do tipo e anda para a frente
-      turnToward(e.dir, desired, T.turn * dt * (e.state === 'hunt' ? 1.2 : 1))
-      e.vel.copy(e.dir).multiplyScalar(speed)
-      e.pos.addScaledVector(e.vel, dt)
-      if (surface) e.pos.y = Math.max(e.pos.y, game.ground + 12)
+      // Nariz: olha para o jogador enquanto ataca; nas passadas, aponta para onde está indo
+      if (e.state === 'exit' || e.state === 'dive') desired.copy(e.rvel).normalize()
+      else desired.copy(toShip).addScaledVector(tmp2.copy(e.rvel).divideScalar(speed), 0.5).normalize()
+      if (desired.lengthSq() > 0.5) turnToward(e.dir, desired, T.turn * 2 * dt)
 
       // ================ Tiro ================
       e.fireT -= dt
       if (playing && e.fireT <= 0 && Number.isFinite(T.fireEvery) && e.charge <= 0) {
         // Caças só atiram com o nariz apontado para o jogador (cone de ~22°);
         // naves de "torre" (standoff) atiram de qualquer ângulo dentro do alcance.
-        const facing = e.dir.dot(toShip)
-        const canFire = T.ai === 'standoff' ? dist < T.range * 2.2 : facing > 0.95 && dist < 280
+        // Só atira de frente para a esquadrilha (à frente dela) e fora das passadas
+        const canFire = (e.state === 'approach' || e.state === 'hold') && rel.z < -35 && rel.z > -320 && e.dir.dot(toShip) > 0.8
         if (canFire) {
           fire(e)
           e.fireT = T.fireEvery * aggression * rand(0.8, 1.3)
@@ -376,11 +390,11 @@ export default function Enemies() {
         }
       }
       if (e.active && playing && hitsShip(e.pos, T.radius * 0.6)) {
-        damagePlayer(T.ai === 'hunt' ? 22 : 25, 'ram')
+        damagePlayer(15, 'ram')
         kill(e, 'ram')
       }
-      // Longe demais do jogador (saiu da batalha): recicla
-      if (e.active && dist > 1100) e.active = false
+      // Passou pela esquadrilha ou saiu de cena: recicla
+      if (e.active && (rel.z > 50 || rel.z < -650 || Math.abs(rel.x) > 260)) e.active = false
       if (!e.active) {
         if (g) g.visible = false
         if (beam) beam.visible = false
@@ -398,7 +412,7 @@ export default function Enemies() {
       const turnRate = tmp.crossVectors(prevDir, e.dir).dot(UP) / dt
       e.bank = lerp(e.bank, clamp(-turnRate * 1.4, -1.1, 1.1), damp(4, dt))
       g.rotateZ(e.bank)
-      if (e.state === 'hunt') g.rotateZ(e.t * 2.5) // Agulhas giram em espiral
+      if (e.state === 'dive') g.rotateZ(e.t * 2.5) // Agulhas giram em espiral no mergulho
 
       // Linha de mira: cilindro fino do inimigo até o ponto travado, piscando cada vez mais rápido
       if (e.charge > 0 && beam) {

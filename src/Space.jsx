@@ -528,14 +528,19 @@ export default function Space() {
 function Orbit({ locKey: key }) {
   const loc = LOCATIONS[key]
   const sun = useMemo(() => loc.sun.clone().normalize(), [loc])
+  const far = useRef()
+  // Céu, Sol e planetas acompanham o trilho: ficam "no infinito" enquanto a esquadrilha avança
+  useFrame(() => far.current && far.current.position.copy(game.rail))
   return (
     <group key={key}>
-      <Sky rot={loc.sky} />
-      <Sun dir={sun} />
+      <group ref={far}>
+        <Sky rot={loc.sky} />
+        <Sun dir={sun} />
+        {loc.bodies.map((b, i) => (
+          <Body key={i} cfg={b} sun={sun} />
+        ))}
+      </group>
       <SunLight dir={sun} earthshine={loc.earthshine} />
-      {loc.bodies.map((b, i) => (
-        <Body key={i} cfg={b} sun={sun} />
-      ))}
     </group>
   )
 }

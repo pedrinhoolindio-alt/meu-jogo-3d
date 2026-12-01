@@ -4,9 +4,10 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { game, MISSIONS, frameDt, rand } from './gameState'
+import { game, MISSIONS, BOUNDS, frameDt, rand } from './gameState'
 import { spawnAround } from './Enemies'
 import { say, sayLine } from './radio'
+import { LINES } from './characters'
 import { sfx } from './audio'
 import { endRun, finishMission, startEntry } from './flow'
 
@@ -102,6 +103,7 @@ export default function Director() {
           break
         case 'motherArrive':
           sayLine('motherArrive_' + ev.mother, { priority: 3 })
+          sayLine('villainMother', { priority: 2, cooldown: 30 })
           break
         case 'motherTurret':
           sayLine('motherTurret', { priority: 1, cooldown: 8 })
@@ -111,6 +113,7 @@ export default function Director() {
           break
         case 'motherDown':
           sayLine('motherDown', { priority: 4 })
+          sayLine('villainMotherDown', { priority: 2 })
           break
         case 'deflect':
           sayLine('deflect', { priority: 0, cooldown: 20 })
@@ -132,6 +135,7 @@ export default function Director() {
           break
         case 'bossDying':
           sayLine('bossDown', { priority: 4 })
+          sayLine('villainDefeat', { priority: 3 })
           break
         case 'bossDown':
           sayLine('victory', { priority: 4 })
@@ -194,6 +198,9 @@ export default function Director() {
         sayLine('briefing', { priority: 2 })
         sayLine('briefing2', { priority: 1 })
       }
+      // O Imperador Eduardo Cavalcante abre cada missão com uma ameaça
+      const v = LINES.villainIntro[Math.min(game.missionIndex, LINES.villainIntro.length - 1)]
+      say(v.who, v.text, { priority: 2 })
     }
 
     // ---- Naves-mãe agendadas ----
@@ -237,13 +244,8 @@ export default function Director() {
         st.tokenT -= dt
         if (st.tokenT <= 0 && game.missionTime > 4) {
           st.tokenT = m.tokenEvery * rand(0.8, 1.2)
-          right.crossVectors(game.shipFwd, UP).normalize()
-          base
-            .copy(game.shipPos)
-            .addScaledVector(game.shipFwd, rand(130, 200))
-            .addScaledVector(right, rand(-60, 60))
-            .addScaledVector(UP, rand(-30, 30))
-          if (game.stage === 'surface') base.y = Math.max(base.y, game.ground + 60)
+          // Aparece à frente, dentro do "quadrado" por onde a nave passa (é só voar através dela)
+          base.set(rand(-BOUNDS.x, BOUNDS.x) * 0.85, rand(-BOUNDS.y, BOUNDS.y) * 0.85, -230).add(game.rail)
           game.spawnPickup('goal', base)
         }
       }
@@ -300,6 +302,7 @@ export default function Director() {
     } else if (sh <= 40 && st.shieldLevel === 'ok') {
       st.shieldLevel = 'low'
       sayLine('lowShield', { priority: 3 })
+      if (Math.random() < 0.5) sayLine('villainLowShield', { priority: 1, cooldown: 40 })
     } else if (sh > 55) {
       st.shieldLevel = 'ok'
     }

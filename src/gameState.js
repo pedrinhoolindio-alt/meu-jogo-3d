@@ -14,12 +14,13 @@ export const CONFIG = {
   turnResponse: 5, // quão rápido o comando chega ao máximo (maior = mais "nervosa")
   autoLevel: 1.4, // força que desvira a nave para ficar com as asas niveladas
   mouseDeadzone: 0.07, // zona morta no centro da tela (fração da tela)
-  arenaRadius: 750, // no espaço: além disso a nave é guiada de volta
-  surfaceRadius: 2300, // na atmosfera: raio da área de combate sobre a cidade
+  railAltitude: 170, // na atmosfera: altura do trilho sobre o solo (170 unidades ≈ 340 m)
+  surfaceStartZ: 1900, // na atmosfera: onde o trilho começa (ao sul do centro de Fortaleza, rumo ao mar)
+  shieldRegen: 2.5, // pontos de escudo por segundo recuperados depois de 3 s sem levar dano
   minAltitude: 22, // altura mínima sobre o solo (subfase planetária)
   maxAltitude: 950,
   maxShield: 100,
-  invulnTime: 0.8, // segundos invulnerável após levar dano
+  invulnTime: 1.3, // segundos invulnerável após levar dano
 
   // --- Câmera de perseguição ---
   cameraFollow: 4.5, // taxa do slerp da rotação da câmera (menor = mais atraso / mais "peso")
@@ -28,7 +29,7 @@ export const CONFIG = {
 
   // --- Mira ---
   aimDistance: 90, // distância à frente onde os canhões convergem
-  assistAngle: 0.11, // rad (~6°): inimigo dentro desse cone recebe a mira automática
+  assistAngle: 0.15, // rad (~9°): inimigo dentro desse cone recebe a mira automática
   assistRange: 340,
 
   // --- Lasers ---
@@ -53,6 +54,9 @@ export const CONFIG = {
 
 // Posição LOCAL (em relação à nave) da ponta dos 4 canhões.
 // Pares: [0,1] = pontas das asas, [2,3] = canhões internos (junto aos motores).
+// "Quadrado" imaginário onde a nave se move em volta do trilho (estilo Star Fox): ±x, ±y
+export const BOUNDS = { x: 12, y: 7 }
+
 export const CANNONS = [
   new THREE.Vector3(2.6, 0.1, -1.4), // asa direita
   new THREE.Vector3(-2.6, 0.1, -1.4), // asa esquerda
@@ -119,12 +123,12 @@ export const MISSIONS = [
     speaker: 'roberta',
     briefing:
       'A Armada do Caos lançou a frota da Evasão contra as nossas turmas. Combata em órbita e depois desça para defender Fortaleza: uma nave-mãe Leviatã está sobre a cidade! Cada nave derrubada é uma matrícula garantida.',
-    indicator: { type: 'kills', label: 'matrículas', unit: 'matrícula', meta: 22 },
+    indicator: { type: 'kills', label: 'matrículas', unit: 'matrícula', meta: 16 },
     bonus: { type: 'accuracy', value: 30, label: 'Precisão de tiro ≥ 30%' },
     duration: 130,
     mix: { fighter: 0.5, kamikaze: 0.2, interceptor: 0.15, corsair: 0.15 },
-    spawnEvery: 1.6,
-    maxAlive: 9,
+    spawnEvery: 2.08,
+    maxAlive: 6,
     motherships: { surface: ['leviata'] },
   },
   {
@@ -136,13 +140,13 @@ export const MISSIONS = [
     speaker: 'ivone',
     briefing:
       'As agendas das clínicas estão à deriva! Recolha as cápsulas de atendimento (anéis verdes) em órbita e na superfície da Lua. Uma Colmeia-Mãe está lançando enxames contra a rede de clínicas.',
-    indicator: { type: 'tokens', label: 'atendimentos', unit: 'atendimento', meta: 10 },
+    indicator: { type: 'tokens', label: 'atendimentos', unit: 'atendimento', meta: 8 },
     tokenEvery: 4.5,
     bonus: { type: 'finalShield', value: 45, label: 'Terminar com escudo ≥ 45%' },
     duration: 120,
     mix: { fighter: 0.35, interceptor: 0.25, kamikaze: 0.15, swarm: 0.1, corsair: 0.15 },
-    spawnEvery: 1.7,
-    maxAlive: 9,
+    spawnEvery: 2.21,
+    maxAlive: 6,
     motherships: { orbit: ['colmeiaMae'] },
   },
   {
@@ -154,12 +158,12 @@ export const MISSIONS = [
     speaker: 'janiele',
     briefing:
       'Os Adiamentos trouxeram os ases Espectro e uma nave-mãe Titã! Derrube as naves para confirmar o início das aulas, em órbita e nos cânions de Marte. Mantenha a sequência para mostrar consistência.',
-    indicator: { type: 'kills', label: 'turmas confirmadas', unit: 'turma confirmada', meta: 28 },
+    indicator: { type: 'kills', label: 'turmas confirmadas', unit: 'turma confirmada', meta: 20 },
     bonus: { type: 'combo', value: 8, label: 'Sequência de 8 abates' },
     duration: 130,
     mix: { fighter: 0.25, interceptor: 0.2, gunship: 0.12, ace: 0.13, raptor: 0.12, swarm: 0.1, lancer: 0.08 },
-    spawnEvery: 1.3,
-    maxAlive: 10,
+    spawnEvery: 1.69,
+    maxAlive: 7,
     motherships: { orbit: ['tita'], surface: ['leviata'] },
   },
   {
@@ -171,13 +175,13 @@ export const MISSIONS = [
     speaker: 'ivone',
     briefing:
       'Os ônibus do Turismo Social e o público do teatro precisam embarcar! Colete as cápsulas de passageiros em órbita e sobre as nuvens de Júpiter. Arraias lançam plasma teleguiado: faça curvas fechadas!',
-    indicator: { type: 'tokens', label: 'passageiros embarcados', unit: 'passageiro', meta: 12 },
+    indicator: { type: 'tokens', label: 'passageiros embarcados', unit: 'passageiro', meta: 9 },
     tokenEvery: 4,
     bonus: { type: 'minShield', value: 25, label: 'Escudo nunca abaixo de 25%' },
     duration: 125,
     mix: { fighter: 0.2, bomber: 0.08, sniper: 0.12, manta: 0.12, corsair: 0.15, kamikaze: 0.1, carrier: 0.05, hive: 0.05, raptor: 0.13 },
-    spawnEvery: 1.4,
-    maxAlive: 10,
+    spawnEvery: 1.82,
+    maxAlive: 7,
     motherships: { surface: ['colmeiaMae'] },
   },
   {
@@ -189,12 +193,12 @@ export const MISSIONS = [
     speaker: 'alan',
     briefing:
       'O painel mostra uma onda de manifestações pendentes: duas naves-mãe em órbita e uma Colmeia-Mãe na atmosfera! Cada nave derrubada é uma resposta enviada no prazo. As Sentinelas e Tormentas são os casos complexos.',
-    indicator: { type: 'kills', label: 'manifestações respondidas', unit: 'resposta enviada', meta: 34 },
+    indicator: { type: 'kills', label: 'manifestações respondidas', unit: 'resposta enviada', meta: 24 },
     bonus: { type: 'accuracy', value: 35, label: 'Precisão de tiro ≥ 35%' },
     duration: 140,
     mix: { fighter: 0.18, interceptor: 0.12, ace: 0.1, raptor: 0.1, warden: 0.1, tormenta: 0.08, gunship: 0.08, sniper: 0.06, lancer: 0.06, swarm: 0.07, hive: 0.05 },
-    spawnEvery: 1.1,
-    maxAlive: 12,
+    spawnEvery: 1.43,
+    maxAlive: 8,
     motherships: { orbit: ['leviata', 'tita'], surface: ['colmeiaMae'] },
   },
   {
@@ -209,10 +213,10 @@ export const MISSIONS = [
     indicator: { type: 'boss', label: 'fortaleza destruída', meta: 1 },
     bonus: { type: 'finalShield', value: 40, label: 'Vencer com escudo ≥ 40%' },
     boss: true,
-    orbitKills: 10, // abates em órbita para abrir caminho até a atmosfera
+    orbitKills: 8, // abates em órbita para abrir caminho até a atmosfera
     mix: { fighter: 0.3, interceptor: 0.2, ace: 0.15, raptor: 0.15, kamikaze: 0.1, swarm: 0.1 },
-    spawnEvery: 1.3,
-    maxAlive: 9,
+    spawnEvery: 1.69,
+    maxAlive: 6,
     motherships: { orbit: ['tita'] },
   },
 ]
@@ -237,6 +241,10 @@ export const game = {
   touchBoost: false, // turbo via botão de toque
   mouse: new THREE.Vector2(), // posição do mouse normalizada (-1..1); vira "joystick" quando ativo
   mouseActive: false,
+  rail: new THREE.Vector3(), // ponto do "trilho": a esquadrilha avança por ele (estilo Star Fox)
+  railVel: new THREE.Vector3(0, 0, -44), // velocidade do trilho no mundo
+  offset: new THREE.Vector2(), // posição da nave dentro do quadrado BOUNDS em volta do trilho
+  target: new THREE.Vector2(), // para onde o jogador quer levar a nave dentro do quadrado
   shipPos: new THREE.Vector3(), // posição real da nave
   shipQuat: new THREE.Quaternion(), // rotação de voo da nave
   shipQuatInv: new THREE.Quaternion(), // inversa (para levar pontos do mundo para o espaço da nave)
@@ -322,6 +330,10 @@ export function resetGame() {
   })
   game.keys = {}
   game.shipPos.set(0, 0, 0)
+  game.rail.set(0, 0, 0)
+  game.offset.set(0, 0)
+  game.target.set(0, 0)
+  game.hurtT = 0
   game.shipQuat.identity()
 }
 resetGame()
@@ -444,6 +456,7 @@ export function damagePlayer(amount, kind = 'laser') {
   game.shield = Math.max(0, game.shield - amount)
   if (game.mstats) game.mstats.minShield = Math.min(game.mstats.minShield, game.shield)
   game.invuln = CONFIG.invulnTime
+  game.hurtT = 0 // tempo desde o último dano (o escudo se recupera sozinho depois de 3 s)
   game.shake = Math.min(1.3, game.shake + amount / 22)
   game.damageFlash = 1
   game.combo = 0

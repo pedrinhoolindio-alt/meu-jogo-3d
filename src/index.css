@@ -1895,3 +1895,42 @@ kbd {
     opacity: 0;
   }
 }
+
+/* ------------------------------------------------ Vilão: Imperador Eduardo Cavalcante */
+.photo-portrait.villain img {
+  filter: contrast(1.12) brightness(0.92);
+}
+.photo-portrait.villain .pp-tint {
+  opacity: 0.3;
+}
+.photo-portrait.villain::after {
+  /* interferência vermelha da transmissão inimiga */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 30, 50, 0.07) 0 2px, transparent 2px 5px);
+  animation: villainGlitch 2.4s steps(1) infinite;
+  pointer-events: none;
+}
+@keyframes villainGlitch {
+  0%,
+  86%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  88% {
+    transform: translateX(-3px);
+    opacity: 0.6;
+  }
+  92% {
+    transform: translateX(2px);
+  }
+}
+.crew-card.enemy {
+  background: linear-gradient(180deg, rgba(60, 0, 8, 0.85), var(--panel));
+  box-shadow: 0 0 18px rgba(255, 30, 50, 0.35);
+}
+.crew-card.enemy .crew-name::before {
+  content: '☠ ';
+}

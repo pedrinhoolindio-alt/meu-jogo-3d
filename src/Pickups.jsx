@@ -4,8 +4,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { game, CONFIG, frameDt } from './gameState'
+import { game, CONFIG, BOUNDS, frameDt } from './gameState'
 import { sfx } from './audio'
+
+const clamp = THREE.MathUtils.clamp
 
 const MAX = 20
 const TYPES = ['shield', 'weapon', 'bomb', 'goal', 'missile', 'drone']
@@ -178,7 +180,18 @@ export default function Pickups() {
       const g = groups.current[i]
       if (p.active) {
         p.t += dt
-        // Voo livre: os itens ficam parados no espaço (flutuando). Ímã: perto da nave, são puxados até ela
+        // Os itens ficam parados no mundo e a esquadrilha passa por eles. Os que caíram fora do
+        // "quadrado" de voo deslizam devagar para dentro dele, para dar tempo de pegar:
+        //   x_rel → limitado a ±BOUNDS (com lerp)
+        const rx = p.pos.x - game.rail.x
+        const ry = p.pos.y - game.rail.y
+        if (p.pos.z < game.rail.z - 15) {
+          p.pos.x += (clamp(rx, -BOUNDS.x * 0.85, BOUNDS.x * 0.85) - rx) * Math.min(1, 1.2 * dt)
+          p.pos.y += (clamp(ry, -BOUNDS.y * 0.85, BOUNDS.y * 0.85) - ry) * Math.min(1, 1.2 * dt)
+        }
+        // Passou para trás da esquadrilha: some
+        if (p.pos.z > game.rail.z + 30) p.active = false
+        // Ímã: perto da nave, o item é puxado até ela
         toShip.subVectors(game.shipPos, p.pos)
         const d = toShip.length()
         const magnet = p.type === 'goal' ? 18 : 14
