@@ -107,9 +107,11 @@ export default function Director() {
           break
         case 'motherTurret':
           sayLine('motherTurret', { priority: 1, cooldown: 8 })
+          if (Math.random() < 0.35) sayLine('villainTurret', { priority: 1, cooldown: 25 })
           break
         case 'motherExposed':
           sayLine('motherExposed', { priority: 3 })
+          sayLine('villainExposed', { priority: 2, cooldown: 30 })
           break
         case 'motherDown':
           sayLine('motherDown', { priority: 4 })
@@ -122,7 +124,7 @@ export default function Director() {
           if (!st.hurtTip) {
             st.hurtTip = true
             sayLine('rollTip', { priority: 1 })
-          }
+          } else if (Math.random() < 0.15) sayLine('villainHit', { priority: 1, cooldown: 35 })
           break
         case 'turretDown':
           sayLine('turretDown', { priority: 1, cooldown: 8 })
@@ -132,6 +134,7 @@ export default function Director() {
           break
         case 'bossHalf':
           sayLine('bossHalf', { priority: 2 })
+          sayLine('villainBossHalf', { priority: 2 })
           break
         case 'bossDying':
           sayLine('bossDown', { priority: 4 })
@@ -185,7 +188,7 @@ export default function Director() {
     // Nova etapa (órbita ou superfície): agenda as naves-mãe dela
     if (st.stage !== game.stage && game.stage !== 'entry') {
       st.stage = game.stage
-      st.motherQueue = ((m.motherships || {})[game.stage] || []).map((type, i) => ({ type, t: 7 + i * 16 }))
+      st.motherQueue = ((m.motherships || {})[game.stage] || []).map((type, i) => ({ type, t: 6 + i * 14 }))
       st.spawnT = 2.5
       st.tokenT = 2
     }
@@ -256,10 +259,12 @@ export default function Director() {
       if (!st.half && pct >= 0.5) {
         st.half = true
         say('alan', `Painel atualizado: ${realized} ${label}. Já são ${Math.round(pct * 100)}% da meta!`, { priority: 1 })
+        sayLine('villainGoalHalf', { priority: 1 })
       }
       if (!st.full && pct >= 1) {
         st.full = true
         say(m.org === 'SESC' ? 'ivone' : 'janiele', `META BATIDA! ${realized} ${label}. Agora é superação, Pedro!`, { priority: 2 })
+        sayLine('villainGoalDone', { priority: 2 })
       }
       if (!st.super && pct >= 1.3) {
         st.super = true
@@ -317,6 +322,14 @@ export default function Director() {
     if (game.combo >= 12 && !st.comboSaid) {
       st.comboSaid = true
       sayLine('combo', { priority: 1 })
+      sayLine('villainCombo', { priority: 1 })
+    }
+
+    // O Imperador provoca de tempos em tempos durante o combate
+    st.villainT = (st.villainT ?? rand(18, 26)) - dt
+    if (st.villainT <= 0) {
+      st.villainT = rand(26, 38)
+      sayLine(game.stage === 'surface' && MISSIONS[game.missionIndex].surface?.startsWith('fortaleza') ? 'villainFortaleza' : 'villainTaunt', { priority: 1 })
     }
 
     st.chatterT -= dt

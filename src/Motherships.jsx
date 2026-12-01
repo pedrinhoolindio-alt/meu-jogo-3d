@@ -11,7 +11,7 @@ import { game, MOTHERSHIP_TYPES, frameDt, rand, damp, segmentSphere, addScore, d
 import { useShip, Ship, M } from './models'
 import { sfx } from './audio'
 
-const MAX = 3
+const MAX = 4
 const UP = new THREE.Vector3(0, 1, 0)
 const DOWN = new THREE.Vector3(0, -1, 0)
 const tmp = new THREE.Vector3()
@@ -329,7 +329,7 @@ export default function Motherships() {
         m.launchT -= dt
         if (m.launchT <= 0 && playing) {
           const alive = game.enemies.reduce((n, e) => n + (e.active ? 1 : 0), 0)
-          if (alive < 18) {
+          if (alive < 14) {
             m.bays.forEach((b, k) => {
               aim.copy(b).applyQuaternion(m.quat).add(m.pos)
               tmp2.set(k ? 1 : -1, 0, 0.6).applyQuaternion(m.quat)
