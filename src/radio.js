@@ -3,6 +3,7 @@
 import { ui } from './store'
 import { LINES, pick } from './characters'
 import { sfx } from './audio'
+import { game } from './gameState'
 
 let queue = []
 let current = null
@@ -13,6 +14,16 @@ export function say(who, text, { priority = 1, key, cooldown = 0 } = {}) {
   const now = performance.now()
   if (key && cooldown && lastSaid[key] && now - lastSaid[key] < cooldown * 1000) return
   if (key) lastSaid[key] = now
+  // O Imperador não fala pelo rádio: as frases dele aparecem na própria nave (ou no rosto gigante)
+  if (who === 'eduardo' && game.villainQueue) {
+    const q = game.villainQueue
+    if (!q.includes(text)) {
+      if (priority >= 3) q.unshift(text) // falas importantes (poderes, chefes) passam na frente
+      else q.push(text)
+      if (q.length > 3) q.length = 3
+    }
+    return
+  }
   const msg = {
     id: now + Math.random(),
     who,

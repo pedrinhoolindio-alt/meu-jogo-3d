@@ -3,9 +3,11 @@
 // No meio do combate, a nave negra do Imperador sai do hiperespaço à frente da esquadrilha,
 // projeta um HOLOGRAMA gigante com a imagem dele, fala no rádio (provocações e poderes),
 // dispara algumas rajadas e vai embora — e volta muitas vezes durante a missão.
+// As FRASES dele aparecem na própria nave (legenda abaixo do holograma), e não no rádio.
 // Não pode ser destruída, mas se o jogador acertar 12 tiros ela foge antes da hora (+1.000 pontos).
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore } from './gameState'
 import { Ship, M } from './models'
@@ -60,6 +62,9 @@ export default function Villain() {
   const ship = useRef()
   const holo = useRef()
   const beam = useRef()
+  const caption = useRef() // legenda com a frase do Imperador (DOM preso à nave)
+  // Frase sendo mostrada agora: texto, tempo na tela e duração
+  const cap = useMemo(() => ({ text: '', t: 0, dur: 0, el: null }), [])
 
   const v = useMemo(
     () => ({
@@ -124,10 +129,48 @@ export default function Villain() {
     })
   })
 
+  // ---------------- Legendas (frases do Imperador) ----------------
+  // Onde mostrar: no rosto gigante (chefe final) ou na nave dele. Se a nave não estiver na tela,
+  // ela é chamada para aparecer e a frase entra quando ela chega.
+  function updateCaptions(raw) {
+    const q = game.villainQueue || []
+    const em = game.emperor
+    const onEmperor = em && em.active && em.state !== 'dying'
+    const shipEl = caption.current
+    const emEl = game.emperorCaptionEl
+    const canTalk = game.phase === 'playing' && game.stage !== 'entry'
+    if (!cap.text && q.length && canTalk) {
+      if (onEmperor || v.state === 'hold') {
+        cap.text = q.shift()
+        cap.t = 0
+        // Duração proporcional ao tamanho da frase (3 a 7,5 s)
+        cap.dur = Math.min(7.5, Math.max(3, cap.text.length * 0.065))
+        cap.el = onEmperor ? emEl : shipEl
+        if (cap.el) cap.el.style.display = 'block'
+        sfx.radio?.()
+      } else if (v.state === 'hidden' && !v.busy && !onEmperor) {
+        game.villainAppear(null, 4)
+      }
+    }
+    if (cap.text) {
+      cap.t += raw
+      // Efeito "máquina de escrever": revela ~45 letras por segundo
+      const n = Math.min(cap.text.length, Math.floor(cap.t * 45))
+      const body = cap.el?.querySelector('.vc-text')
+      if (body) body.textContent = cap.text.slice(0, n)
+      if (cap.t > cap.dur || !canTalk) {
+        if (cap.el) cap.el.style.display = 'none'
+        cap.text = ''
+        cap.el = null
+      }
+    }
+  }
+
   useFrame((state, delta) => {
     const g = group.current
     const dt = frameDt(delta)
     uniforms.time.value = state.clock.elapsedTime
+    updateCaptions(Math.min(delta, 0.05))
     if (v.state === 'hidden' || game.phase !== 'playing') {
       if (v.state === 'hidden' || game.phase === 'gameover' || game.phase === 'victory') g.visible = false
       if (v.state !== 'hidden' && (game.phase === 'debrief' || game.phase === 'briefing' || game.phase === 'title')) {
@@ -174,7 +217,8 @@ export default function Villain() {
           game.fireEnemyLaser(muzzle, tmp, 90, 'bolt')
         }
       }
-      if (v.t > v.hold) {
+      // Só vai embora depois de terminar de falar
+      if (v.t > v.hold && !cap.text && !(game.villainQueue || []).length) {
         v.state = 'leave'
         v.t = 0
       }
@@ -247,6 +291,13 @@ export default function Villain() {
         <coneGeometry args={[8, 3.6, 24, 1, true]} />
         <meshBasicMaterial color={[2, 0.2, 0.2]} transparent opacity={0.18} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
+      {/* Legenda com a frase do Imperador, presa logo abaixo da nave */}
+      <Html position={[0, -2.5, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <div ref={caption} className="villain-caption" style={{ display: 'none' }}>
+          <div className="vc-name">LORDE EDUARDO CAVALCANTE</div>
+          <div className="vc-text" />
+        </div>
+      </Html>
       {/* Holograma (5:6, como a foto) */}
       <mesh ref={holo} position={[0, 18.4, 0]} renderOrder={10}>
         <planeGeometry args={[24, 28.8]} />

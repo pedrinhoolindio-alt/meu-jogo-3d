@@ -339,6 +339,7 @@ export function resetGame() {
     wingJam: 0, // Não tão fazendo nada: alas param de atirar
     boostLock: 0, // Não tão fazendo nada: turbo travado
     villainPower: null, // poder em uso agora (para o HUD)
+    villainQueue: [], // frases do Imperador esperando para aparecer na nave dele
     lowAltitude: false,
     stats: { shots: 0, hits: 0 },
     events: [], // fila de acontecimentos lida pelo Director (rádio, dicas...)
