@@ -157,7 +157,12 @@ export default function Hud() {
 
         // ---- Avisos de pilotagem ----
         const playing = game.phase === 'playing'
-        r.warn.textContent = !playing ? '' : game.lowAltitude ? '⚠ ALTITUDE BAIXA — PUXE PARA CIMA' : game.outOfBounds ? '⚠ RETORNANDO À ÁREA DE COMBATE' : ''
+        // Avisos dos poderes do Imperador (com o tempo restante)
+        const pw = []
+        if (game.invertX > 0) pw.push(`🌀 TEOREMA DE SALSA: CONTROLES INVERTIDOS ${Math.ceil(game.invertX)}s`)
+        if (game.wingJam > 0) pw.push(`😴 NÃO TÃO FAZENDO NADA: ALAS PARADAS E TURBO TRAVADO ${Math.ceil(game.wingJam)}s`)
+        r.warn.textContent = !playing ? '' : pw.length ? pw.join(' · ') : game.lowAltitude ? '⚠ ALTITUDE BAIXA — PUXE PARA CIMA' : ''
+        r.salsa.style.opacity = playing && game.invertX > 0 ? 0.55 + Math.sin(performance.now() / 120) * 0.15 : 0
         r.lookBack.style.opacity = game.lookBack && playing ? 1 : 0
 
         // ---- Clarão da reentrada ----
@@ -305,6 +310,7 @@ export default function Hud() {
     <>
       <div className="damage-vignette" ref={ref('vignette')} />
       <div className="entry-flash" ref={ref('entry')} />
+      <div className="salsa-overlay" ref={ref('salsa')} />
       <div className={`hud ${visible ? '' : 'hidden'}`}>
         {/* Marcadores 360° */}
         <div className="trk-layer">

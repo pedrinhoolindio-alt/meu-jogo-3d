@@ -323,6 +323,11 @@ export function resetGame() {
     bossDefeated: false,
     deathTimer: 0,
     outOfBounds: false,
+    // Efeitos dos poderes do Imperador Eduardo Cavalcante (segundos restantes)
+    invertX: 0, // Teorema de Salsa: esquerda/direita invertidas
+    wingJam: 0, // Não tão fazendo nada: alas param de atirar
+    boostLock: 0, // Não tão fazendo nada: turbo travado
+    villainPower: null, // poder em uso agora (para o HUD)
     lowAltitude: false,
     stats: { shots: 0, hits: 0 },
     events: [], // fila de acontecimentos lida pelo Director (rádio, dicas...)

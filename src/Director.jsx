@@ -8,6 +8,7 @@ import { game, MISSIONS, BOUNDS, frameDt, rand } from './gameState'
 import { spawnAround } from './Enemies'
 import { say, sayLine } from './radio'
 import { LINES } from './characters'
+import { ui } from './store'
 import { sfx } from './audio'
 import { endRun, finishMission, startEntry } from './flow'
 
@@ -62,6 +63,49 @@ function spawnGroup(type) {
   for (const [x, y, z] of formation) {
     const p = new THREE.Vector3().copy(base).addScaledVector(right, x).addScaledVector(UP, y).addScaledVector(off, z)
     game.spawnEnemy(type, { pos: p })
+  }
+}
+
+// ---------------------------------------------------------------------------
+// PODERES DO IMPERADOR EDUARDO CAVALCANTE
+// Ele anuncia no rádio (com o bordão), e 1,5 s depois o poder faz efeito.
+// ---------------------------------------------------------------------------
+const POWERS = {
+  demanda: { name: 'DEMANDA ALEATÓRIA', sub: 'Uma onda surpresa de naves de todos os tipos!' },
+  naoFazendo: { name: 'NÃO TÃO FAZENDO NADA', sub: 'Alas paradas e turbo travado por 8 segundos' },
+  meta: { name: 'OLHA A META', sub: 'O prazo perdeu 10 segundos!' },
+  salsa: { name: 'TEOREMA DE SALSA', sub: 'Esquerda e direita invertidas por 5 segundos' },
+  bosta: { name: 'TÁ UMA BOSTA', sub: 'O escudo levou um golpe de 15%' },
+}
+const POWER_IDS = Object.keys(POWERS)
+// Tipos que podem aparecer na "Demanda aleatória" (sem os porta-naves, para não lotar a tela)
+const RANDOM_TYPES = ['fighter', 'interceptor', 'kamikaze', 'swarm', 'ace', 'raptor', 'corsair', 'sniper', 'lancer', 'bomber', 'gunship', 'warden', 'manta', 'tormenta']
+
+function applyPower(id) {
+  const m = MISSIONS[game.missionIndex]
+  game.villainPower = id
+  if (id === 'demanda') {
+    // 6 naves sorteadas, em leque à frente da esquadrilha
+    for (let i = 0; i < 6; i++) {
+      const type = RANDOM_TYPES[Math.floor(Math.random() * RANDOM_TYPES.length)]
+      base.set((i - 2.5) * 14, rand(-10, 12), rand(-330, -280)).add(game.rail)
+      if (game.stage === 'surface') base.y = Math.max(base.y, game.ground + 25)
+      game.spawnEnemy(type, { pos: base.clone() })
+    }
+  } else if (id === 'naoFazendo') {
+    game.wingJam = 8
+    game.boostLock = 8
+  } else if (id === 'meta') {
+    if (m.duration) game.missionTime = Math.max(8, game.missionTime - 10)
+    else for (let i = 0; i < 4; i++) game.spawnEnemy('ace') // missão do chefe não tem prazo: chama ases
+  } else if (id === 'salsa') {
+    game.invertX = 5
+  } else if (id === 'bosta') {
+    // Golpe no escudo que nunca derruba a nave (mínimo de 10%)
+    game.shield = Math.max(Math.min(game.shield, 10), game.shield - 15)
+    game.damageFlash = 1
+    game.shake = Math.max(game.shake, 0.8)
+    sfx.hit()
   }
 }
 
@@ -325,6 +369,32 @@ export default function Director() {
       sayLine('villainCombo', { priority: 1 })
     }
 
+    // ---- Poderes do Imperador: um a cada 30–45 s (o primeiro depois de ~25 s de missão) ----
+    game.invertX = Math.max(0, (game.invertX || 0) - dt)
+    game.wingJam = Math.max(0, (game.wingJam || 0) - dt)
+    game.boostLock = Math.max(0, (game.boostLock || 0) - dt)
+    st.powerT = (st.powerT ?? rand(22, 28)) - dt
+    if (st.pendingPower) {
+      st.pendingT -= dt
+      if (st.pendingT <= 0) {
+        applyPower(st.pendingPower)
+        sayLine('teamPower_' + st.pendingPower, { priority: 2 })
+        st.pendingPower = null
+      }
+    } else if (st.powerT <= 0) {
+      st.powerT = rand(30, 45)
+      // Sorteia um poder diferente do último
+      let id
+      do id = POWER_IDS[Math.floor(Math.random() * POWER_IDS.length)]
+      while (id === st.lastPower)
+      st.lastPower = id
+      st.pendingPower = id
+      st.pendingT = 1.5
+      sayLine('villainPower_' + id, { priority: 4 })
+      ui.set({ banner: { id: Date.now(), title: 'PODER DO IMPERADOR: ' + POWERS[id].name, sub: POWERS[id].sub, alert: true } })
+      sfx.charge()
+    }
+
     // O Imperador provoca de tempos em tempos durante o combate
     st.villainT = (st.villainT ?? rand(18, 26)) - dt
     if (st.villainT <= 0) {
@@ -341,3 +411,6 @@ export default function Director() {
 
   return null
 }
+
+// Gancho de depuração (só existe quando o build é feito com VITE_DEBUG=1)
+if (import.meta.env.VITE_DEBUG && typeof window !== 'undefined') window.__power = applyPower

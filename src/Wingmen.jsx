@@ -69,6 +69,8 @@ export default function Wingmen() {
 
       // Tiro automático no alvo mais centralizado à frente da ala
       if (game.phase !== 'playing' || game.stage === 'entry') return
+      // Poder "Não tão fazendo nada": as alas ficam paradas, sem atirar
+      if (game.wingJam > 0) return
       w.fireT -= dt
       if (w.fireT > 0) return
       fwd.set(0, 0, -1).applyQuaternion(w.quat)

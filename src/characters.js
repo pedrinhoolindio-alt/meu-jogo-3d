@@ -83,6 +83,32 @@ export const LINES = {
     l('eduardo', 'Renda-se. Sua equipe não pode salvá-lo agora.'),
   ],
   villainBoss: [l('eduardo', 'Korrath, falhe comigo e será transferido para o setor de arquivo morto. ATAQUE!')],
+  // ---- Poderes do Imperador (com os bordões) ----
+  villainPower_demanda: [
+    l('eduardo', 'DEMANDA ALEATÓRIA! Ninguém pediu, ninguém planejou... e é para ontem!'),
+    l('eduardo', 'Chegou uma DEMANDA ALEATÓRIA para vocês, Esquadrão. Urgente, claro.'),
+  ],
+  villainPower_naoFazendo: [
+    l('eduardo', 'Olha só essas alas... NÃO TÃO FAZENDO NADA! Pois agora vão ficar paradas de vez.'),
+    l('eduardo', 'Janiele, Fênix 3... NÃO TÃO FAZENDO NADA! E esse turbo também vai descansar.'),
+  ],
+  villainPower_meta: [
+    l('eduardo', 'OLHA A META, Pedro! OLHA A META! O seu prazo acabou de encolher.'),
+    l('eduardo', 'OLHA A META! Eu adiantei o relógio de vocês. De nada.'),
+  ],
+  villainPower_salsa: [
+    l('eduardo', 'Pelo TEOREMA DE SALSA: o que é esquerda vira direita, e o que é direita... vira problema seu.'),
+    l('eduardo', 'Aplicando o TEOREMA DE SALSA! Nenhum manual explica isso, Pedro.'),
+  ],
+  villainPower_bosta: [
+    l('eduardo', 'Esse escudo aí? TÁ UMA BOSTA! Deixa eu mostrar...'),
+    l('eduardo', 'Analisei o seu desempenho, Pedro... TÁ UMA BOSTA! Toma esse feedback.'),
+  ],
+  teamPower_demanda: [l('ivone', 'Centro de Comando: onda surpresa entrando! Prioridade nas Agulhas e nos Enxames!')],
+  teamPower_naoFazendo: [l('janiele', 'Pedro, nossos sistemas travaram! Sem turbo e sem apoio das alas por 8 segundos — segura sozinho!')],
+  teamPower_meta: [l('alan', 'Ele mexeu no relógio! Perdemos 10 segundos de prazo. Bora acelerar os abates!')],
+  teamPower_salsa: [l('alan', 'Teorema de Salsa: os controles estão invertidos por 5 segundos! Esquerda é direita!')],
+  teamPower_bosta: [l('roberta', 'Escudo atingido! Desvie dos tiros por 3 segundos que ele começa a se recuperar.')],
   villainTaunt: [
     l('eduardo', 'Eu sinto a sua hesitação, Pedro. A planilha não mente: vocês não vão bater essa meta.'),
     l('eduardo', 'Sua comandante Roberta confia demais em você. Esse é o erro dela.'),
@@ -98,6 +124,11 @@ export const LINES = {
     l('eduardo', 'A sua mira é boa. Pena que o seu escudo não é.'),
     l('eduardo', 'Quando eu terminar, nem o café do Sesc vai sobreviver.'),
     l('eduardo', 'Orgulho da equipe? Eu vou transformar esse orgulho em pendência.'),
+    l('eduardo', 'Olha a meta, Pedro... olha a meta! Ela está fugindo de você.'),
+    l('eduardo', 'Vejo três naves voando bonito e não tão fazendo nada.'),
+    l('eduardo', 'Essa formação de vocês? Tá uma bosta.'),
+    l('eduardo', 'Prepare-se para uma demanda aleatória a qualquer momento...'),
+    l('eduardo', 'Segundo o Teorema de Salsa, a chance de vocês vencerem é zero. Arredondado para baixo.'),
   ],
   villainFortaleza: [
     l('eduardo', 'Bem-vindos a Fortaleza... a MINHA Fortaleza. Da Beira-Mar ao Mucuripe, tudo é do Império.'),

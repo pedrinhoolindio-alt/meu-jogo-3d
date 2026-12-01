@@ -37,7 +37,17 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
 
 **Lorde Eduardo Cavalcante**, Imperador da Armada do Caos, fala pelo rádio no começo de cada missão, quando chegam
 as naves-mãe, na entrada da atmosfera e no fim da batalha final. O avatar é gerado a partir da foto por
-`scripts/make-villain.py` (traço de quadrinhos, capuz escuro, luz vermelha e o emblema da Armada).
+`scripts/make-villain.py` (o retrato atual é a foto original dele, em `assets-src/portraits/eduardo.jpg`).
+
+Poderes do Imperador (um a cada 30–45 s, anunciado no rádio com o bordão):
+
+| Poder | Efeito |
+| --- | --- |
+| Demanda aleatória | Onda surpresa de 6 naves sorteadas |
+| Não tão fazendo nada | Alas param de atirar e o turbo trava por 8 s |
+| Olha a meta | O prazo perde 10 s (na missão do chefe, chama 4 ases) |
+| Teorema de Salsa | Esquerda e direita invertidas por 5 s |
+| Tá uma bosta | Golpe de 15% no escudo (nunca derruba a nave) |
 
 ## Campanha
 

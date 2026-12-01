@@ -1934,3 +1934,13 @@ kbd {
 .crew-card.enemy .crew-name::before {
   content: '☠ ';
 }
+
+/* Poder "Teorema de Salsa": borda roxa pulsando enquanto os controles estão invertidos */
+.salsa-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 5;
+  box-shadow: inset 0 0 120px 30px rgba(170, 40, 255, 0.75);
+}

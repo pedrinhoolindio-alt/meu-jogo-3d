@@ -129,11 +129,13 @@ export default function Player() {
       if (playing && !entering) {
         const kx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0)
         const ky = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0)
-        const sx = kx + (game.stickX || 0)
+        // Poder "Teorema de Salsa" do Imperador: esquerda e direita ficam invertidas
+        const inv = game.invertX > 0 ? -1 : 1
+        const sx = (kx + (game.stickX || 0)) * inv
         const sy = ky + (game.stickY || 0)
         if (game.mouseActive) {
           // Mouse: a posição na tela (-1..1) vira direto a posição desejada no quadrado
-          game.target.set(game.mouse.x * BOUNDS.x, game.mouse.y * BOUNDS.y)
+          game.target.set(game.mouse.x * BOUNDS.x * inv, game.mouse.y * BOUNDS.y)
         }
         // Teclado / joystick: empurram o alvo a 22 unidades por segundo
         game.target.x = clamp(game.target.x + sx * 22 * dt, -BOUNDS.x, BOUNDS.x)
@@ -153,7 +155,8 @@ export default function Player() {
       game.lowAltitude = false
 
       // ---------------- Turbo (Shift / Touch) ----------------
-      const wantBoost = playing && !entering && (k.ShiftLeft || k.ShiftRight || game.touchBoost) && game.boost > 0.05
+      // Poder "Não tão fazendo nada": turbo travado enquanto durar
+      const wantBoost = playing && !entering && !(game.boostLock > 0) && (k.ShiftLeft || k.ShiftRight || game.touchBoost) && game.boost > 0.05
       game.boosting = wantBoost
       game.boost = clamp(game.boost + (wantBoost ? -CONFIG.boostDrain : CONFIG.boostRegen) * dt, 0, 1)
 
