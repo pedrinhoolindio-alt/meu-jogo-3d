@@ -111,6 +111,7 @@ export const WEAPONS = ['LASER DUPLO', 'LASER QUÁDRUPLO', 'PLASMA', 'PLASMA EM 
 //  - bonus.type: 'accuracy' (precisão mínima), 'minShield' (escudo nunca abaixo de X%),
 //                'combo' (sequência mínima de abates), 'finalShield' (terminar com X% de escudo)
 //  - motherships: naves-mãe que aparecem em cada etapa
+//  - stageBoss: CHEFE DA FASE que aparece quando o prazo acaba (estilo Star Fox); a missão termina ao derrotá-lo
 // Atingimento = realizado / meta. 100% = 1 estrela, 130% = 2 estrelas, bônus = +1 estrela.
 // ---------------------------------------------------------------------------
 export const MISSIONS = [
@@ -130,6 +131,7 @@ export const MISSIONS = [
     spawnEvery: 1.66,
     maxAlive: 8,
     motherships: { orbit: ['colmeiaMae'], surface: ['leviata', 'tita'] },
+    stageBoss: { name: 'ENCOURAÇADO EVASÃO', kind: 'boss', hp: 0.45 },
   },
   {
     org: 'SESC',
@@ -148,6 +150,7 @@ export const MISSIONS = [
     spawnEvery: 1.77,
     maxAlive: 8,
     motherships: { orbit: ['colmeiaMae', 'leviata'], surface: ['tita'] },
+    stageBoss: { name: 'COLMEIA DAS AGENDAS LOTADAS', kind: 'bossPurple', hp: 0.5 },
   },
   {
     org: 'SENAC',
@@ -165,6 +168,7 @@ export const MISSIONS = [
     spawnEvery: 1.35,
     maxAlive: 9,
     motherships: { orbit: ['tita', 'colmeiaMae'], surface: ['leviata', 'tita'] },
+    stageBoss: { name: 'DREADNOUGHT ADIAMENTO', kind: 'boss', hp: 0.6 },
   },
   {
     org: 'SESC',
@@ -183,6 +187,7 @@ export const MISSIONS = [
     spawnEvery: 1.46,
     maxAlive: 9,
     motherships: { orbit: ['leviata'], surface: ['colmeiaMae', 'tita'] },
+    stageBoss: { name: 'CATAMARÃ DO BLOQUEIO', kind: 'bossPurple', hp: 0.65 },
   },
   {
     org: 'FECOMÉRCIO',
@@ -200,6 +205,7 @@ export const MISSIONS = [
     spawnEvery: 1.14,
     maxAlive: 10,
     motherships: { orbit: ['leviata', 'tita', 'colmeiaMae'], surface: ['colmeiaMae', 'leviata'] },
+    stageBoss: { name: 'FORTALEZA DAS PENDÊNCIAS', kind: 'boss', hp: 0.75 },
   },
   {
     org: 'SESC + SENAC',
@@ -274,6 +280,8 @@ export const game = {
   spawnPickup: noop,
   startBoss: noop,
   villainAppear: () => false,
+  startEmperor: noop,
+  emperor: null,
   damageBossArea: noop,
 }
 
@@ -322,6 +330,8 @@ export function resetGame() {
     mstats: null, // indicadores da missão em andamento
     report: [], // relatório de cada missão concluída
     bossDefeated: false,
+    bossPhase: false, // chefe da fase em andamento (o prazo fica parado)
+    emperorDefeated: false,
     deathTimer: 0,
     outOfBounds: false,
     // Efeitos dos poderes do Imperador Eduardo Cavalcante (segundos restantes)
@@ -410,6 +420,8 @@ export function collectTargets() {
   for (const m of game.motherships) if (m.active && m.state === 'fight') for (const t of m.targets) if (t.alive) _targets.push(t)
   const b = game.boss
   if (b && b.active && b.state === 'fight') for (const t of b.targets) if (t.alive) _targets.push(t)
+  const em = game.emperor
+  if (em && em.active && em.state === 'fight') for (const t of em.targets) if (t.alive) _targets.push(t)
   return _targets
 }
 

@@ -201,7 +201,7 @@ function Briefing() {
           </div>
           <div className="obj wide">
             <span>ETAPAS</span>
-            <b>{m.boss ? `Órbita (${m.orbitKills} abates) → entrada na atmosfera → chefe` : 'Órbita → na metade do prazo, entrada na atmosfera'}</b>
+            <b>{m.boss ? `Órbita (${m.orbitKills} abates) → atmosfera → Fortaleza Korrath → o Imperador em pessoa` : `Órbita → atmosfera na metade do prazo → chefe da fase no fim: ${m.stageBoss?.name || ''}`}</b>
           </div>
           {m.motherships && (
             <div className="obj wide">

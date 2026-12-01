@@ -1,8 +1,9 @@
 // src/Boss.jsx
-// Chefe final: Fortaleza Korrath, no céu de Fortaleza-CE ao amanhecer.
+// Chefes (estilo Star Fox): cada missão termina com um CHEFE DA FASE (mesma estrutura, nome, cor e
+// resistência diferentes) e a missão final tem a Fortaleza Korrath, no céu de Fortaleza-CE ao amanhecer.
 // Fase 1: 4 torres protegem o núcleo (que tem escudo). Fase 2: núcleo exposto, rajadas radiais.
 // Voo livre: a fortaleza sempre gira a "face" (+Z, onde ficam torres e núcleo) para o jogador.
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
@@ -29,6 +30,7 @@ const tmpRel = new THREE.Vector3()
 const FLIP = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)
 
 export default function Boss() {
+  const [kind, setKind] = useState('boss') // modelo do casco (vermelho ou roxo)
   const group = useRef()
   const turretRefs = useRef([])
   const shieldRef = useRef()
@@ -71,6 +73,8 @@ export default function Boss() {
       dyingT: 0,
       boomT: 0,
       halfSaid: false,
+      name: 'FORTALEZA KORRATH',
+      final: true,
       // Fração de vida total (para a barra do HUD)
       hp() {
         let sum = this.coreHp
@@ -112,7 +116,7 @@ export default function Boss() {
       boss.dyingT = 0
       addScore(5000, 'player')
       game.timeScale = 0.4 // câmera lenta dramática
-      game.events.push({ type: 'bossDying' })
+      game.events.push({ type: 'bossDying', final: boss.final })
     }
   }
 
@@ -143,7 +147,24 @@ export default function Boss() {
 
   useEffect(() => {
     game.boss = boss
-    game.startBoss = () => {
+    // cfg: { name, kind ('boss' | 'bossPurple'), hp (multiplicador de resistência), final }
+    game.startBoss = (cfg = {}) => {
+      const mul = cfg.hp ?? 1
+      boss.name = cfg.name || 'FORTALEZA KORRATH'
+      boss.final = cfg.final ?? true
+      for (const tu of boss.turrets) {
+        tu.hp = Math.round(TURRET_HP * mul)
+        tu.alive = true
+        tu.fireT = rand(1.5, 3)
+      }
+      boss.coreHp = Math.round(CORE_HP * mul)
+      boss.maxHp = boss.coreHp + boss.turrets.reduce((n, t) => n + t.hp, 0)
+      boss.halfSaid = false
+      boss.burstT = 2.5
+      boss.fireT = 1.5
+      boss.escortT = 6
+      game.bossDefeated = false
+      setKind(cfg.kind || 'boss')
       boss.active = true
       boss.state = 'enter'
       boss.t = 0
@@ -330,7 +351,7 @@ export default function Boss() {
 
       {/* Casco: disco de batalha (modelo 3D) visto de frente — o topo do modelo encara o jogador */}
       <group rotation={[Math.PI / 2, 0, 0]}>
-        <Ship kind="boss" scale={4.2} engines={false} />
+        <Ship key={kind} kind={kind} scale={4.2} engines={false} />
       </group>
       {/* Luzes de alerta no casco */}
       {[-16, 16].map((x) => (

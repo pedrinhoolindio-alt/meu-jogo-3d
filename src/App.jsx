@@ -15,6 +15,7 @@ import EnemyLasers from './EnemyLasers'
 import Enemies from './Enemies'
 import Motherships from './Motherships'
 import Villain from './Villain'
+import EmperorHead from './EmperorHead'
 import Pickups from './Pickups'
 import Boss from './Boss'
 import Explosions from './Explosions'
@@ -215,6 +216,7 @@ function World() {
       <Enemies />
       <Motherships />
       <Villain />
+      <EmperorHead />
       <Pickups />
       <Boss />
       <Explosions />

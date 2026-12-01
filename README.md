@@ -84,6 +84,15 @@ As missões ficam em `MISSIONS` (`src/gameState.js`) — dá para mudar metas, p
 | **Naves-mãe** | Leviatã, Titã, Colmeia-Mãe | Torres no casco + hangares que lançam caças + reator na traseira (ponto fraco, com escudo enquanto houver torres). Vale 5 na meta |
 | **Chefe** | Fortaleza Korrath | 4 torres protegem o núcleo |
 
+## Chefes (estilo Star Fox)
+
+- Missões 1 a 5: quando o prazo acaba, aparece o **CHEFE DA FASE** (o prazo fica parado; a missão termina ao derrotá-lo):
+  Encouraçado Evasão, Colmeia das Agendas Lotadas, Dreadnought Adiamento, Catamarã do Bloqueio e Fortaleza das Pendências.
+  Quatro torres protegem o núcleo; cada chefe é mais resistente que o anterior.
+- Missão 6: Fortaleza Korrath e, depois dela, o **Imperador Eduardo Cavalcante gigante** no céu de Fortaleza:
+  duas mãos enormes dão tapas na rota da esquadrilha (palmas vermelhas são o ponto fraco); sem as mãos,
+  o rosto perde o escudo e ataca com anéis de plasma e enxames.
+
 ## Armas e itens
 
 5 níveis de arma (duplo → quádruplo → plasma → plasma em leque → hiper-laser perfurante), mísseis

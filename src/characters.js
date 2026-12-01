@@ -109,6 +109,44 @@ export const LINES = {
   teamPower_meta: [l('alan', 'Ele mexeu no relógio! Perdemos 10 segundos de prazo. Bora acelerar os abates!')],
   teamPower_salsa: [l('alan', 'Teorema de Salsa: os controles estão invertidos por 5 segundos! Esquerda é direita!')],
   teamPower_bosta: [l('roberta', 'Escudo atingido! Desvie dos tiros por 3 segundos que ele começa a se recuperar.')],
+  // ---- Chefes de fase (fim de cada missão, estilo Star Fox) ----
+  stageBossWarning: [
+    l('ivone', 'Alerta! O prazo acabou e uma assinatura gigante está vindo direto para nós. CHEFE DA FASE!'),
+    l('ivone', 'Centro de Comando: nave de comando inimiga se aproximando! Preparem-se para o chefe!'),
+  ],
+  stageBossTip: [
+    l('alan', 'Analisei o chefe: o núcleo tem escudo. Derrubem as quatro torres primeiro, depois o núcleo!'),
+    l('alan', 'Mesmo padrão: quatro torres protegem o núcleo. Use os mísseis (F) nas torres!'),
+  ],
+  villainStageBoss: [
+    l('eduardo', 'Acabou o prazo, Pedro. Agora vem a AUDITORIA. Destruam esse esquadrão!'),
+    l('eduardo', 'Apresento a minha nave de comando. Ela não aceita justificativas.'),
+    l('eduardo', 'Prazo encerrado! Hora da reunião de resultados... com a MINHA nave.'),
+  ],
+  stageBossDown: [
+    l('roberta', 'Chefe da fase destruído! Excelente trabalho, Esquadrão Fênix. Voltem para a Aurora!'),
+    l('janiele', 'Derrubamos o chefe! Essa fase é nossa, Pedro!'),
+  ],
+  villainStageBossDown: [
+    l('eduardo', 'Mais uma nave de comando perdida... Isso vai aparecer no MEU relatório, não no seu.'),
+    l('eduardo', 'Vocês venceram esta fase. Mas a próxima meta será ainda maior!'),
+  ],
+  villainFortressDown: [l('eduardo', 'Korrath, você falhou comigo pela última vez... Se quer algo bem feito, faça você mesmo. EU estou chegando!')],
+  // ---- Chefe final verdadeiro: o Imperador gigante ----
+  emperorArrive: [l('eduardo', 'Esquadrão Fênix... Vocês chegaram longe demais. Agora enfrentem o IMPERADOR em pessoa!')],
+  teamEmperorArrive: [l('ivone', 'É ele! O Imperador Eduardo Cavalcante em pessoa, gigante sobre Fortaleza!')],
+  emperorTip: [l('alan', 'O rosto tem escudo enquanto ele tiver as mãos. Mire nas palmas vermelhas e desvie dos tapas!')],
+  emperorHand: [
+    l('eduardo', 'MINHA MÃO! Ninguém toca na mão do Imperador!'),
+    l('janiele', 'Uma das mãos caiu! Falta a outra, Pedro!'),
+  ],
+  emperorExposed: [l('eduardo', 'Sem as mãos... mas ainda tenho o Teorema de Salsa! Vocês não vão escapar!')],
+  teamEmperorExposed: [l('alan', 'Escudo do rosto desligado! Tudo no rosto dele agora!')],
+  emperorHalf: [
+    l('eduardo', 'Isso... isso não está no planejamento! OLHA A META, OLHA A META!'),
+    l('roberta', 'Ele está enfraquecendo! Tudo o que temos, Esquadrão Fênix!'),
+  ],
+  teamEmperorDown: [l('roberta', 'O Imperador caiu! As metas de 2026 estão salvas. Fortaleza agradece, Esquadrão Fênix!')],
   villainShipHit: [
     l('eduardo', 'Atirando na minha nave? Que ousadia... Isso vai para o seu relatório de desempenho.'),
     l('eduardo', 'Arranhou a pintura! Você sabe quanto custa uma nave dessas?'),

@@ -181,8 +181,27 @@ export default function Director() {
           sayLine('villainBossHalf', { priority: 2 })
           break
         case 'bossDying':
-          sayLine('bossDown', { priority: 4 })
-          sayLine('villainDefeat', { priority: 3 })
+          if (ev.final) {
+            sayLine('bossDown', { priority: 4 })
+            sayLine('villainFortressDown', { priority: 3 })
+          } else {
+            sayLine('stageBossDown', { priority: 4 })
+            sayLine('villainStageBossDown', { priority: 3 })
+          }
+          break
+        case 'emperorHand':
+          sayLine('emperorHand', { priority: 3 })
+          break
+        case 'emperorExposed':
+          sayLine('emperorExposed', { priority: 4 })
+          sayLine('teamEmperorExposed', { priority: 3 })
+          break
+        case 'emperorHalf':
+          sayLine('emperorHalf', { priority: 3 })
+          break
+        case 'emperorDying':
+          sayLine('villainDefeat', { priority: 4 })
+          sayLine('teamEmperorDown', { priority: 3 })
           break
         case 'bossDown':
           sayLine('victory', { priority: 4 })
@@ -227,7 +246,10 @@ export default function Director() {
     const m = MISSIONS[game.missionIndex]
     // Nova missão: zera os gatilhos dela
     if (st.mission !== game.missionIndex) {
-      Object.assign(st, { mission: game.missionIndex, spawnT: 2, tokenT: 1.5, half: false, full: false, super: false, deadline: false, briefed: false, stage: '', orbitT: 0 })
+      Object.assign(st, { mission: game.missionIndex, spawnT: 2, tokenT: 1.5, half: false, full: false, super: false, deadline: false, briefed: false, stage: '', orbitT: 0, stageBoss: false, emperorStarted: false, victoryT: 0 })
+      game.bossDefeated = false
+      game.emperorDefeated = false
+      game.bossPhase = false
     }
     // Nova etapa (órbita ou superfície): agenda as naves-mãe dela
     if (st.stage !== game.stage && game.stage !== 'entry') {
@@ -256,7 +278,7 @@ export default function Director() {
     }
 
     // ---- Inimigos (no chefe sobre Fortaleza, quem chama escoltas é a própria fortaleza) ----
-    const bossFight = m.boss && game.stage === 'surface'
+    const bossFight = (m.boss && game.stage === 'surface') || st.stageBoss
     st.spawnT -= dt
     const alive = game.enemies.reduce((n, e) => n + (e.active ? 1 : 0), 0)
     if (!bossFight && st.spawnT <= 0 && alive < m.maxAlive) {
@@ -273,9 +295,33 @@ export default function Director() {
         st.bossStarted = true
         game.startBoss()
       }
-      if (game.bossDefeated) {
+      // Fortaleza destruída → o próprio Imperador aparece gigante (chefe final verdadeiro)
+      if (game.bossDefeated && !st.emperorStarted) {
+        st.emperorStarted = true
+        st.emperorDelay = 4
+      }
+      if (st.emperorStarted && st.emperorDelay > 0) {
+        st.emperorDelay -= dt
+        if (st.emperorDelay <= 0) {
+          game.startEmperor()
+          ui.set({ banner: { id: Date.now(), title: 'CHEFE FINAL', sub: 'IMPERADOR EDUARDO CAVALCANTE', alert: true } })
+          sayLine('emperorArrive', { priority: 4 })
+          sayLine('teamEmperorArrive', { priority: 3 })
+          sayLine('emperorTip', { priority: 2 })
+        }
+      }
+      if (game.emperorDefeated) {
         st.victoryT += dt
         if (st.victoryT > 3.5) finishMission()
+      }
+    } else if (st.stageBoss) {
+      // ---- Chefe da fase em andamento: o prazo fica parado até ele cair ----
+      if (game.bossDefeated) {
+        st.victoryT += dt
+        if (st.victoryT > 3.5) {
+          game.bossPhase = false
+          finishMission()
+        }
       }
     } else {
       // ---- Prazo ----
@@ -320,7 +366,17 @@ export default function Director() {
       }
 
       if (game.missionTime <= 0) {
-        finishMission()
+        if (m.stageBoss) {
+          // Fim do prazo: aparece o CHEFE DA FASE (estilo Star Fox). A missão termina ao derrotá-lo
+          st.stageBoss = true
+          game.bossPhase = true
+          game.missionTime = 0
+          game.startBoss({ ...m.stageBoss, final: false })
+          ui.set({ banner: { id: Date.now(), title: '⚠ CHEFE DA FASE ⚠', sub: m.stageBoss.name, alert: true } })
+          sayLine('stageBossWarning', { priority: 4 })
+          sayLine('villainStageBoss', { priority: 3 })
+          sayLine('stageBossTip', { priority: 2 })
+        } else finishMission()
         return
       }
     }

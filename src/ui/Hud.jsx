@@ -90,14 +90,18 @@ export default function Hud() {
           r.wave.textContent = `${m.org} · ${m.title}`
           if (m.boss) {
             r.meta.textContent =
-              game.stage === 'orbit' ? `ROMPA O BLOQUEIO: ${Math.min(game.mstats?.orbitKills || 0, m.orbitKills)}/${m.orbitKills} abates` : 'META: destruir a Fortaleza do Caos'
+              game.stage === 'orbit'
+                ? `ROMPA O BLOQUEIO: ${Math.min(game.mstats?.orbitKills || 0, m.orbitKills)}/${m.orbitKills} abates`
+                : game.emperor?.active || game.bossDefeated
+                  ? 'META: derrotar o Imperador Eduardo Cavalcante'
+                  : 'META: destruir a Fortaleza do Caos'
             r.timer.textContent = ''
             r.waveBar.style.transform = `scaleX(${game.stage === 'orbit' ? Math.min(1, (game.mstats?.orbitKills || 0) / m.orbitKills) : 1})`
           } else {
             r.meta.textContent = `${realized}/${meta} ${m.indicator.label} · ${Math.round(pct * 100)}%`
             const t = Math.max(0, Math.ceil(game.missionTime))
-            r.timer.textContent = `PRAZO ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
-            r.timer.classList.toggle('urgent', t <= 15)
+            r.timer.textContent = game.bossPhase ? '⚠ CHEFE DA FASE' : `PRAZO ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`
+            r.timer.classList.toggle('urgent', game.bossPhase || t <= 15)
             // A barra vai até 150% da meta; a marca branca indica 100%
             r.waveBar.style.transform = `scaleX(${Math.min(1, pct / 1.5)})`
           }
@@ -117,8 +121,12 @@ export default function Hud() {
         const b = game.boss
         let barName = ''
         let barHp = 0
-        if (b && b.active) {
-          barName = 'FORTALEZA KORRATH'
+        const em = game.emperor
+        if (em && em.active) {
+          barName = em.hands.some((h) => h.alive) ? 'IMPERADOR EDUARDO CAVALCANTE · DESTRUA AS MÃOS' : 'IMPERADOR EDUARDO CAVALCANTE · ATAQUE O ROSTO'
+          barHp = em.hp()
+        } else if (b && b.active) {
+          barName = b.name
           barHp = b.hp()
         } else {
           let best = Infinity
