@@ -382,24 +382,29 @@ export default function Director() {
         st.pendingPower = null
       }
     } else if (st.powerT <= 0) {
-      st.powerT = rand(30, 45)
       // Sorteia um poder diferente do último
       let id
       do id = POWER_IDS[Math.floor(Math.random() * POWER_IDS.length)]
       while (id === st.lastPower)
-      st.lastPower = id
-      st.pendingPower = id
-      st.pendingT = 1.5
-      sayLine('villainPower_' + id, { priority: 4 })
-      ui.set({ banner: { id: Date.now(), title: 'PODER DO IMPERADOR: ' + POWERS[id].name, sub: POWERS[id].sub, alert: true } })
-      sfx.charge()
+      // A nave do Imperador aparece; quando chega à frente da esquadrilha, ele anuncia o poder
+      const ok = game.villainAppear(() => {
+        st.lastPower = id
+        st.pendingPower = id
+        st.pendingT = 1.5
+        sayLine('villainPower_' + id, { priority: 4 })
+        ui.set({ banner: { id: Date.now(), title: 'PODER DO IMPERADOR: ' + POWERS[id].name, sub: POWERS[id].sub, alert: true } })
+        sfx.charge()
+      }, 7)
+      st.powerT = ok ? rand(28, 40) : 3 // se a nave estiver ocupada, tenta de novo em 3 s
     }
 
     // O Imperador provoca de tempos em tempos durante o combate
-    st.villainT = (st.villainT ?? rand(18, 26)) - dt
+    // (a nave dele aparece entre um poder e outro, provoca e vai embora)
+    st.villainT = (st.villainT ?? rand(10, 14)) - dt
     if (st.villainT <= 0) {
-      st.villainT = rand(26, 38)
-      sayLine(game.stage === 'surface' && MISSIONS[game.missionIndex].surface?.startsWith('fortaleza') ? 'villainFortaleza' : 'villainTaunt', { priority: 1 })
+      const line = game.stage === 'surface' && MISSIONS[game.missionIndex].surface?.startsWith('fortaleza') ? 'villainFortaleza' : 'villainTaunt'
+      const ok = game.villainAppear(() => sayLine(line, { priority: 2 }), 5)
+      st.villainT = ok ? rand(16, 22) : 4
     }
 
     st.chatterT -= dt

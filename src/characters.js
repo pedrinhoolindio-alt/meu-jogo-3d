@@ -109,6 +109,15 @@ export const LINES = {
   teamPower_meta: [l('alan', 'Ele mexeu no relógio! Perdemos 10 segundos de prazo. Bora acelerar os abates!')],
   teamPower_salsa: [l('alan', 'Teorema de Salsa: os controles estão invertidos por 5 segundos! Esquerda é direita!')],
   teamPower_bosta: [l('roberta', 'Escudo atingido! Desvie dos tiros por 3 segundos que ele começa a se recuperar.')],
+  villainShipHit: [
+    l('eduardo', 'Atirando na minha nave? Que ousadia... Isso vai para o seu relatório de desempenho.'),
+    l('eduardo', 'Arranhou a pintura! Você sabe quanto custa uma nave dessas?'),
+  ],
+  villainFlee: [
+    l('eduardo', 'Retirada estratégica! Isto não é uma fuga, é um REPLANEJAMENTO!'),
+    l('eduardo', 'Hmpf! Eu volto. Sempre volto. Como demanda aleatória.'),
+  ],
+  teamVillainFlee: [l('janiele', 'O Imperador fugiu! Mil pontos para você, Pedro!')],
   villainTaunt: [
     l('eduardo', 'Eu sinto a sua hesitação, Pedro. A planilha não mente: vocês não vão bater essa meta.'),
     l('eduardo', 'Sua comandante Roberta confia demais em você. Esse é o erro dela.'),

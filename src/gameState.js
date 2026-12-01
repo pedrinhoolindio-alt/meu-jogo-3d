@@ -273,6 +273,7 @@ export const game = {
   damageMotherships: noop,
   spawnPickup: noop,
   startBoss: noop,
+  villainAppear: () => false,
   damageBossArea: noop,
 }
 

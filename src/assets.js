@@ -48,6 +48,7 @@ export const SHIPS = {
   motherLeviata: 'imperial_red',
   motherTita: 'imperial_purple',
   motherColmeia: 'pancake_purple',
+  villain: 'dispatcher_red', // nave do Imperador (o casco é escurecido em Villain.jsx)
   boss: 'pancake_red',
   allyCruiser: 'imperial_blue',
   enemyCruiser: 'imperial_red',
