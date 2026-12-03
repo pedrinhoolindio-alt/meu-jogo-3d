@@ -21,6 +21,7 @@ import Boss from './Boss'
 import Explosions from './Explosions'
 import Director from './Director'
 import Effects from './Effects'
+import TargetCam from './TargetCam'
 import Hud from './ui/Hud'
 import Radio from './ui/Radio'
 import Screens from './ui/Screens'
@@ -308,6 +309,7 @@ export default function App() {
         </Suspense>
         <OrbitCamera />
         <Effects />
+        <TargetCam />
       </Canvas>
       )}
       <Loading ready={ready} />

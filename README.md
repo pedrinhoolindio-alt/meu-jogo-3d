@@ -24,6 +24,7 @@ npm run dev
 | Giro evasivo (rebate lasers) | Q / E |
 | Mísseis teleguiados | F ou botão do meio |
 | Bomba de prótons | B ou botão direito |
+| **Câmera de alvo** (janelinha com o piloto inimigo de perto) liga/desliga | R |
 | Câmera 360° (modo foto — role o mouse para chegar bem perto da cabine) | C |
 | Pausa | P ou Esc |
 | Som | M |
@@ -38,6 +39,8 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
 - Caças **FÊNIX FX-1** feitos em código com detalhe: placas e rebites no casco, nome pintado no nariz, canhões nas pontas das asas,
   motores com bocal aceso, luzes de navegação e **cabine de vidro com piloto** (capacete, viseira, macacão, mãos no manche e painel aceso).
   Cada piloto tem sua cor: Pedro (azul, Fênix 1), Janiele (rosa, Fênix 2) e Fênix 3 (laranja). Arquivo: `src/FenixShip.jsx`.
+- Caças inimigos Vespa, Lança, Espectro, Raptor e Corsário também têm cabine e **piloto do Caos** (capacete preto, viseira vermelha acesa, respirador).
+  A **câmera de alvo** (`src/TargetCam.jsx`) mostra o rosto do piloto do caça mais próximo numa janela abaixo do radar.
 - Reflexos de estúdio no metal e no vidro, curva de cor de cinema (ACES), grão de filme leve e antisserrilhado SMAA (`src/Effects.jsx`).
 
 ## Vilão

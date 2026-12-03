@@ -17,6 +17,7 @@ function Controls() {
   return (
     <div className="controls">
       <div><kbd>Mouse</kbd> / <kbd>WASD</kbd> ou <b>Joystick Touch</b> mover a nave (a esquadrilha avança sozinha)</div>
+      <div><kbd>R</kbd> câmera de alvo (vê o <b>piloto inimigo</b> de perto)</div>
       <div><kbd>T</kbd> trocar visão: perseguição · <b>cinema (veja o piloto)</b> · <b>dentro da nave</b> · distante</div>
       <div><kbd>V</kbd> olhar para trás · o escudo se recupera sozinho fora da linha de fogo</div>
       <div><kbd>Clique</kbd> / <kbd>Espaço</kbd> ou <b>Botão TIRO</b> atirar</div>

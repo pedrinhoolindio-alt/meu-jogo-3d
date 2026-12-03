@@ -1981,3 +1981,42 @@ kbd {
 .deadzone {
   display: none;
 }
+
+/* Câmera de alvo: janelinha com o piloto inimigo de perto (o 3D é desenhado por baixo, no canvas) */
+.pip-frame {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  border: 1px solid rgba(255, 70, 60, 0.55);
+  box-shadow: 0 0 18px rgba(255, 40, 30, 0.25), inset 0 0 30px rgba(0, 0, 0, 0.35);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+.pip-label {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  font: 700 11px/1 'Rajdhani', 'Segoe UI', sans-serif;
+  letter-spacing: 0.18em;
+  color: #ff5a4a;
+  text-shadow: 0 0 6px rgba(255, 40, 30, 0.8);
+}
+.pip-sub {
+  position: absolute;
+  bottom: 5px;
+  left: 8px;
+  right: 8px;
+  font: 600 10px/1 'Rajdhani', 'Segoe UI', sans-serif;
+  letter-spacing: 0.12em;
+  color: rgba(255, 220, 210, 0.85);
+  text-shadow: 0 0 4px #000;
+}
+.pip-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ff4a3a;
+}
+.pip-corner.tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.pip-corner.tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; }
+.pip-corner.bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; }
+.pip-corner.br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }

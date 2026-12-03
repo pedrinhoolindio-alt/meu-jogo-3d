@@ -231,7 +231,7 @@ function geometries() {
 // ---------------------------------------------------------------------------
 // Piloto (capacete, viseira, macacão, braços no manche)
 // ---------------------------------------------------------------------------
-function Pilot({ suit, helmet, stripe, headRef }) {
+function Pilot({ suit, helmet, stripe, headRef, hostile }) {
   return (
     <group>
       {/* Encosto do assento */}
@@ -276,10 +276,31 @@ function Pilot({ suit, helmet, stripe, headRef }) {
           <sphereGeometry args={[0.12, 28, 8]} />
           <meshStandardMaterial color={stripe} roughness={0.4} />
         </mesh>
-        <mesh position={[0, -0.005, -0.045]} scale={[0.92, 0.62, 0.8]}>
-          <sphereGeometry args={[0.12, 28, 16, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.25, Math.PI * 0.5]} />
-          <meshStandardMaterial color="#1a1206" roughness={0.05} metalness={1} envMapIntensity={2.5} side={THREE.DoubleSide} />
+        {/* Viseira: espelhada dourada (Fênix) ou preta com faixa vermelha acesa (pilotos do Caos) */}
+        {/* (na SphereGeometry o "phi" 1,5π fica virado para −Z = a frente do rosto) */}
+        <mesh position={[0, -0.01, -0.004]}>
+          <sphereGeometry args={[0.123, 28, 16, Math.PI * 1.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.42]} />
+          <meshStandardMaterial color={hostile ? '#050505' : '#1a1206'} roughness={0.05} metalness={1} envMapIntensity={2.5} side={THREE.DoubleSide} />
         </mesh>
+        {hostile && (
+          <>
+            <mesh position={[0, -0.01, -0.004]}>
+              <sphereGeometry args={[0.1265, 24, 4, Math.PI * 1.22, Math.PI * 0.56, Math.PI * 0.45, Math.PI * 0.08]} />
+              <meshBasicMaterial color={[4, 0.15, 0.1]} toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+            {/* Respirador (máscara) com tubos */}
+            <mesh position={[0, -0.075, -0.09]} rotation={[0.3, 0, 0]}>
+              <boxGeometry args={[0.07, 0.06, 0.06]} />
+              <meshStandardMaterial color="#1b1b1b" metalness={0.6} roughness={0.4} />
+            </mesh>
+            {[-1, 1].map((k) => (
+              <mesh key={k} position={[k * 0.05, -0.1, -0.04]} rotation={[0.9, 0, k * 0.4]}>
+                <cylinderGeometry args={[0.012, 0.012, 0.14, 6]} />
+                <meshStandardMaterial color="#555" />
+              </mesh>
+            ))}
+          </>
+        )}
         <mesh position={[0, -0.1, -0.06]} rotation={[0.6, 0, 0]}>
           <cylinderGeometry args={[0.022, 0.022, 0.12, 8]} />
           <meshStandardMaterial color="#3a3a3a" roughness={0.8} />
@@ -294,66 +315,82 @@ function Pilot({ suit, helmet, stripe, headRef }) {
  *  stripe: cor das faixas (azul = Pedro, rosa = Janiele, laranja = Fênix 3)
  *  name: texto pintado no nariz · flames: ref (array) das chamas (o Player muda o comprimento)
  */
-export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit = '#e8742a', helmet = '#f2f2f2', flames }) {
-  const g = geometries()
+// Materiais compartilhados por todas as naves com a mesma pintura (evita centenas de cópias)
+const matCache = {}
+function materials(stripe, hostile, tint) {
+  const key = stripe + (hostile ? 'h' : 'p') + tint
+  if (matCache[key]) return matCache[key]
   const tex = hullTextures()
+  const hull = new THREE.MeshStandardMaterial({
+    ...tex,
+    color: tint, // a cor multiplica a textura: branco = casco claro, cinza-escuro = casco do Caos
+    bumpScale: 1.2,
+    metalness: hostile ? 0.7 : 0.55,
+    roughness: hostile ? 0.45 : 0.55,
+    envMapIntensity: 1.3,
+  })
+  // Asas/derivas usam UV em "unidades de forma" (≈3 por asa): textura repetida bem menos (0,3×)
+  const hullWing = hull.clone()
+  for (const k of ['map', 'roughnessMap', 'bumpMap']) {
+    hullWing[k] = hull[k].clone()
+    hullWing[k].repeat.set(0.3, 0.3)
+    hullWing[k].needsUpdate = true
+  }
+  const flameColor = hostile ? new THREE.Color(2.2, 0.35, 0.15) : new THREE.Color(0.25, 0.6, 1.8)
+  matCache[key] = {
+    hull,
+    hullWing,
+    dark: new THREE.MeshStandardMaterial({ color: '#2a2f37', metalness: 0.8, roughness: 0.35 }),
+    accent: new THREE.MeshStandardMaterial({ color: stripe, metalness: 0.4, roughness: 0.35, envMapIntensity: 1.2 }),
+    glass: new THREE.MeshPhysicalMaterial({
+      color: hostile ? '#ffb0a0' : '#bfe6ff',
+      metalness: 0.2,
+      roughness: 0.04,
+      transparent: true,
+      opacity: hostile ? 0.28 : 0.22,
+      clearcoat: 1,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 2.4,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+    flame: new THREE.MeshBasicMaterial({ color: flameColor, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    core: new THREE.MeshBasicMaterial({ color: hostile ? new THREE.Color(1.9, 0.4, 0.2) : new THREE.Color(0.6, 1.0, 1.9), toneMapped: false }),
+  }
+  return matCache[key]
+}
+
+const _wp = new THREE.Vector3()
+
+/**
+ * hostile: versão do Caos (casco escuro, motores vermelhos, piloto de capacete preto e viseira vermelha)
+ * tint: cor do casco · wing: [largura, comprimento] das asas (varia o formato por tipo)
+ * lod: distância em que os detalhes (piloto, painel, decalques) somem para economizar desempenho
+ */
+export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit = '#e8742a', helmet = '#f2f2f2', flames, hostile = false, tint = '#ffffff', wing = [1, 1], lod = 0 }) {
+  const g = geometries()
   const head = useRef()
   const nav = useRef()
-  const hull = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        ...tex,
-        bumpScale: 1.2,
-        metalness: 0.55,
-        roughness: 0.55,
-        envMapIntensity: 1.3,
-      }),
-    [tex]
-  )
-  // Asas/derivas usam UV em "unidades de forma" (≈3 por asa): textura repetida bem menos (0,3×)
-  const hullWing = useMemo(() => {
-    const m = hull.clone()
-    for (const k of ['map', 'roughnessMap', 'bumpMap']) {
-      m[k] = hull[k].clone()
-      m[k].repeat.set(0.3, 0.3)
-      m[k].needsUpdate = true
-    }
-    return m
-  }, [hull])
-  const dark = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2a2f37', metalness: 0.8, roughness: 0.35 }), [])
-  const accent = useMemo(() => new THREE.MeshStandardMaterial({ color: stripe, metalness: 0.4, roughness: 0.35, envMapIntensity: 1.2 }), [stripe])
-  const glass = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#bfe6ff',
-        metalness: 0.2,
-        roughness: 0.04,
-        transparent: true,
-        opacity: 0.22,
-        clearcoat: 1,
-        clearcoatRoughness: 0.02,
-        envMapIntensity: 2.4,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    []
-  )
-  const flameMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.6, 1.8), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
-    []
-  )
-  const coreMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.0, 1.9), toneMapped: false }), [])
-  const screen = useMemo(() => screenTexture('#56e0ff'), [])
+  const detail = useRef()
+  const root = useRef()
+  const { hull, hullWing, dark, accent, glass, flame: flameMat, core: coreMat } = materials(stripe, hostile, tint)
+  const screen = useMemo(() => screenTexture(hostile ? '#ff4a3a' : '#56e0ff'), [hostile])
   const decal = useMemo(() => decalTexture(name, stripe), [name, stripe])
+  const phase = useMemo(() => Math.random() * 10, [])
 
   // O piloto olha em volta e inclina a cabeça nas curvas; luzes de navegação piscam
   useFrame((state) => {
-    const t = state.clock.elapsedTime
+    const t = state.clock.elapsedTime + phase
     if (head.current) {
-      head.current.rotation.y = Math.sin(t * 0.7) * 0.35 + (game.offset ? -(game.target.x - game.offset.x) * 0.03 : 0)
+      head.current.rotation.y = Math.sin(t * 0.7) * 0.35 + (!hostile && game.offset ? -(game.target.x - game.offset.x) * 0.03 : 0)
       head.current.rotation.x = Math.sin(t * 0.5) * 0.08
     }
     if (nav.current) nav.current.visible = Math.floor(t * 1.5) % 2 === 0
+    // Nível de detalhe: longe da câmera, piloto/painel/decalques não aparecem (são minúsculos)
+    if (lod && detail.current && root.current) {
+      root.current.getWorldPosition(_wp)
+      detail.current.visible = _wp.distanceToSquared(state.camera.position) < lod * lod
+    }
   })
 
   const flameRef = (i) => (el) => {
@@ -361,7 +398,7 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
   }
 
   return (
-    <group>
+    <group ref={root}>
       {/* Fuselagem */}
       <mesh geometry={g.fuselage} material={hull} castShadow receiveShadow />
       {/* Faixa colorida ao longo do dorso */}
@@ -371,7 +408,7 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
       </mesh>
       {/* Nome pintado nos dois lados do nariz */}
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 0.47, 0.0, -1.55]} rotation={[0, s * Math.PI / 2, 0]}>
+        <mesh key={s} position={[s * 0.47, 0.0, -1.55]} rotation={[0, s * Math.PI / 2, 0]} visible={!lod}>
           <planeGeometry args={[1.1, 0.28]} />
           <meshStandardMaterial map={decal} transparent roughness={0.5} polygonOffset polygonOffsetFactor={-2} />
         </mesh>
@@ -380,24 +417,24 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
       {/* Asas, canhões e luzes de navegação */}
       {[-1, 1].map((s) => (
         <group key={s} scale={[s, 1, 1]}>
-          <mesh geometry={g.wing} material={hullWing} castShadow receiveShadow position={[0, -0.12, 0]} rotation={[0, 0, -0.04]} />
+          <mesh scale={[wing[0], 1, wing[1]]} geometry={g.wing} material={hullWing} castShadow receiveShadow position={[0, -0.12, 0]} rotation={[0, 0, -0.04]} />
           {/* Faixa na asa */}
-          <mesh position={[1.9, -0.02, 1.15]} rotation={[-Math.PI / 2, 0, 0.5]}>
+          <mesh position={[1.9 * wing[0], -0.02, 1.15 * wing[1]]} rotation={[-Math.PI / 2, 0, 0.5]}>
             <planeGeometry args={[1.4, 0.12]} />
             <primitive object={accent} attach="material" />
           </mesh>
           {/* Canhão da ponta da asa */}
-          <mesh position={[3.15, -0.05, 0.3]} rotation={[Math.PI / 2, 0, 0]} material={dark} castShadow>
+          <mesh position={[3.15 * wing[0], -0.05, 0.3]} rotation={[Math.PI / 2, 0, 0]} material={dark} castShadow>
             <cylinderGeometry args={[0.06, 0.08, 2.2, 12]} />
           </mesh>
-          <mesh position={[3.15, -0.05, -0.85]} rotation={[Math.PI / 2, 0, 0]} material={dark}>
+          <mesh position={[3.15 * wing[0], -0.05, -0.85]} rotation={[Math.PI / 2, 0, 0]} material={dark}>
             <cylinderGeometry args={[0.035, 0.05, 0.4, 10]} />
           </mesh>
-          <mesh position={[3.15, -0.05, 1.3]} material={hull}>
+          <mesh position={[3.15 * wing[0], -0.05, 1.3]} material={hull}>
             <boxGeometry args={[0.16, 0.16, 0.7]} />
           </mesh>
           {/* Luz de navegação (vermelha à esquerda, verde à direita) */}
-          <mesh position={[3.28, 0.02, 1.25]}>
+          <mesh position={[3.28 * wing[0], 0.02, 1.25]}>
             <sphereGeometry args={[0.04, 10, 8]} />
             <meshBasicMaterial color={s < 0 ? [4, 0.2, 0.2] : [0.2, 4, 0.4]} toneMapped={false} />
           </mesh>
@@ -431,6 +468,7 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
 
       {/* ---------------- Cabine ---------------- */}
       <group position={[0, 0.2, -0.55]} scale={1.4}>
+        <group ref={detail} userData={{ fenixDetail: true }}>
         {/* Abertura escura da cabine (fundo) */}
         <mesh position={[0, 0.05, 0.05]} scale={[0.36, 0.12, 0.9]}>
           <sphereGeometry args={[1, 24, 12]} />
@@ -447,7 +485,8 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
         </mesh>
         {/* Piloto */}
         <group position={[0, 0.02, 0.05]}>
-          <Pilot suit={suit} helmet={helmet} stripe={stripe} headRef={head} />
+          <Pilot suit={suit} helmet={helmet} stripe={stripe} headRef={head} hostile={hostile} />
+        </group>
         </group>
         {/* Vidro da cabine + moldura */}
         <mesh geometry={g.canopy} material={glass} position={[0, 0.06, 0]} scale={[0.38, 0.36, 0.95]} />
