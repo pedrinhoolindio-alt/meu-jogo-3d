@@ -38,7 +38,7 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
 
 - **Naves HD**: as artes que o Pedro gerou no ChatGPT viraram modelos 3D no Tripo AI (image-to-3D) e foram otimizadas
   (texturas WebP, malha meshopt): a nave do jogador (laranja e branca), as alas (azul e amarela), os caças do Caos
-  (Vespa, Lança, Espectro, Raptor, Corsário) e o cruzador aliado. Tabela `HD_SHIPS` em `src/assets.js`.
+  (Vespa, Lança, Espectro, Raptor, Corsário), o cruzador aliado e a nave-mãe do Caos (Leviatã, Titã e cruzador inimigo). Tabela `HD_SHIPS` em `src/assets.js`.
 
 - Caças **FÊNIX FX-1** feitos em código com detalhe: placas e rebites no casco, nome pintado no nariz, canhões nas pontas das asas,
   motores com bocal aceso, luzes de navegação e **cabine de vidro com piloto** (capacete, viseira, macacão, mãos no manche e painel aceso).

@@ -6,7 +6,7 @@ import PHOTOS from './embedded/portraits'
 
 const LOCAL = (import.meta.env.BASE_URL || '/') + 'assets/'
 // Versão fixa (commit) para a CDN não servir arquivos antigos do cache
-export const ASSETS_VERSION = '74852fdb85d558f837e01f737e658fb1193a227d'
+export const ASSETS_VERSION = '582f4d19c065d2941e7b4841d7f40065f1dfb422'
 const CDN = `https://cdn.jsdelivr.net/gh/pedrinhoolindio-alt/fenix-assets@${ASSETS_VERSION}/`
 
 let base = CDN
@@ -45,14 +45,14 @@ export const SHIPS = {
   tormenta: 'insurgent_purple',
   lancer: 'spitfire_purple',
   hive: 'challenger_purple',
-  motherLeviata: 'imperial_red',
-  motherTita: 'imperial_purple',
+  motherLeviata: 'navemae_hd',
+  motherTita: 'navemae_hd',
   motherColmeia: 'pancake_purple',
   villain: 'dispatcher_red', // nave do Imperador (o casco é escurecido em Villain.jsx)
   boss: 'pancake_red',
   bossPurple: 'pancake_purple',
   allyCruiser: 'cruzador_hd',
-  enemyCruiser: 'imperial_red',
+  enemyCruiser: 'navemae_hd',
 }
 
 // Naves HD geradas a partir das artes do Pedro (ChatGPT → Tripo AI, image-to-3D) e otimizadas
@@ -63,6 +63,7 @@ export const HD_SHIPS = {
   fenix_hd: { fit: 7, exhausts: [[-0.14, 0.17, -0.5], [0.14, 0.17, -0.5]] },
   ala_hd: { fit: 7, exhausts: [[-0.14, 0.17, -0.5], [0.14, 0.17, -0.5]] },
   cruzador_hd: { fit: 20, flame: 1.6, exhausts: [[0, 0.19, -0.5], [0, 0.09, -0.5]] },
+  navemae_hd: { fit: 20, tint: '#a0a0a8', flame: 1.8, exhausts: [[-0.06, 0.1, -0.5], [0.06, 0.1, -0.5]] },
   caos_hd: { fit: 9, tint: '#8c8c96', exhausts: [[-0.12, 0.12, -0.5], [0.12, 0.12, -0.5]] },
 }
 
