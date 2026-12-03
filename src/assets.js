@@ -28,7 +28,7 @@ export const planetUrl = (file) => `${base}planets/${file}`
 export const SHIPS = {
   player: 'fenix_hd',
   janiele: 'ala_hd',
-  wing3: 'ala_hd',
+  wing3: 'fenix_hd', // Jonas voa a nave laranja (a versão "07" da arte)
   fighter: 'caos_hd',
   interceptor: 'caos_hd',
   bomber: 'insurgent_red',
