@@ -1,7 +1,7 @@
 // src/App.jsx
 import { Suspense, useEffect, useState } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import { useProgress, OrbitControls } from '@react-three/drei'
+import { useProgress, OrbitControls, Environment as EnvMap, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import { resolveAssetBase } from './assets'
 import { preloadShips } from './models'
@@ -182,7 +182,7 @@ function OrbitCamera() {
       enablePan={false}
       enableDamping
       dampingFactor={0.08}
-      minDistance={5}
+      minDistance={1.2}
       maxDistance={60}
       autoRotate={phase === 'hangar'}
       autoRotateSpeed={0.8}
@@ -289,11 +289,19 @@ export default function App() {
         camera={{ position: [0, 2.8, 11], fov: 70, near: 0.5, far: 30000 }}
         dpr={[1, 2]}
         shadows="soft"
-        gl={{ antialias: false, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, powerPreference: 'high-performance', toneMappingExposure: 1.25 }}
       >
         <color attach="background" args={['#000000']} />
 
         <Space />
+        {/* Reflexos: um "estúdio" de luzes invisível gerado uma vez (sem baixar HDR).
+            É ele que faz o metal do casco, o vidro da cabine e a viseira do piloto brilharem */}
+        <EnvMap frames={1} resolution={256}>
+          <Lightformer form="rect" intensity={3} color="#fff1dc" position={[60, 40, -20]} scale={[60, 30, 1]} target={[0, 0, 0]} />
+          <Lightformer form="rect" intensity={1.2} color="#7fb6ff" position={[-60, 10, 30]} scale={[50, 40, 1]} target={[0, 0, 0]} />
+          <Lightformer form="rect" intensity={0.9} color="#2a6cff" position={[0, -60, 0]} scale={[120, 120, 1]} target={[0, 0, 0]} />
+          <Lightformer form="ring" intensity={2} color="#ffffff" position={[0, 50, 40]} scale={12} target={[0, 0, 0]} />
+        </EnvMap>
         <Suspense fallback={null}>
           <Environment />
           <World key={runId} />

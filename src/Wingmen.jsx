@@ -5,14 +5,14 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game, damp, rand, bestTarget } from './gameState'
-import { Ship } from './models'
+import FenixShip from './FenixShip'
 import { sfx } from './audio'
 
 const { lerp, clamp } = THREE.MathUtils
 // Janiele (chefe da equipe, Fênix 2) à esquerda e Fênix 3 à direita
 const ALLIES = [
-  { id: 'janiele', side: -1 },
-  { id: 'wing3', side: 1 },
+  { id: 'janiele', side: -1, stripe: '#ff4fa3', name: 'FÊNIX 2', suit: '#3c5a8a', helmet: '#ffe9f4' },
+  { id: 'wing3', side: 1, stripe: '#ffb02e', name: 'FÊNIX 3', suit: '#4a5a3a', helmet: '#e6e6e6' },
 ]
 const slot = new THREE.Vector3()
 const origin = new THREE.Vector3()
@@ -99,7 +99,9 @@ export default function Wingmen() {
       {ALLIES.map((a, i) => (
         <group key={a.id} ref={(el) => (refs.current[i] = el)}>
           <group ref={(el) => (banks.current[i] = el)}>
-            <Ship kind={a.id} scale={0.44} flipped />
+            <group scale={0.4}>
+              <FenixShip stripe={a.stripe} name={a.name} suit={a.suit} helmet={a.helmet} />
+            </group>
           </group>
         </group>
       ))}

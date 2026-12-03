@@ -5,8 +5,9 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game, CONFIG, BOUNDS, damp, bestTarget } from './gameState'
-import { Ship, M } from './models'
+import { M } from './models'
 import Cockpit from './Cockpit'
+import FenixShip from './FenixShip'
 import { sfx, setEngine } from './audio'
 import { arriveSurface, finishEntry } from './flow'
 
@@ -320,12 +321,23 @@ export default function Player() {
       // Câmera em coordenadas RELATIVAS ao trilho (assim ela não fica para trás com a velocidade):
       // segue só uma parte do deslocamento da nave no quadrado → a nave "passeia" pela tela
       const o = game.offset
+      const cinema = game.view === 'cinema' && !entering
       if (back) tmp.set(o.x, o.y + 3.4, -15)
       else if (game.view === 'far') tmp.set(o.x * 0.35, o.y * 0.35 + 7, 27)
+      else if (cinema) {
+        // ---- Visão CINEMA: câmera colada na nave, girando devagar entre a traseira e a lateral ----
+        // ângulo em radianos em volta da nave (0 = atrás); raio de ~5 unidades → dá para ver o piloto
+        const t = state.clock.elapsedTime
+        const co = game.cineOverride // (depuração: fixa ângulo/raio/altura)
+        const ang = co ? co[0] : Math.sin(t * 0.16) * 1.25
+        const rad = co ? co[1] : 3.9 + Math.sin(t * 0.11) * 0.6
+        const hgt = co ? co[2] : 1.05 + Math.sin(t * 0.23) * 0.35
+        tmp.set(o.x + Math.sin(ang) * rad, o.y + hgt, Math.cos(ang) * rad)
+      }
       else tmp.set(o.x * 0.55, o.y * 0.55 + CONFIG.cameraOffset.y, CONFIG.cameraOffset.z)
       if (entering && game.entryT < 3.6) tmp.y += 4 * smoothstep(game.entryT, 0, 1.5) // sobe para ver o mergulho
       // lerp = atraso que dá "peso" ao movimento
-      camRel.lerp(tmp, damp(back ? 8 : 5, raw))
+      camRel.lerp(tmp, damp(back ? 8 : cinema ? 3 : 5, raw))
       cam.position.set(
         game.rail.x + camRel.x + (Math.random() - 0.5) * sh,
         game.rail.y + camRel.y + (Math.random() - 0.5) * sh,
@@ -333,6 +345,7 @@ export default function Player() {
       )
       cam.up.set(0, 1, 0)
       if (back) tmp.copy(s.position).add(tmp2.set(0, 0, 40))
+      else if (cinema) tmp.copy(s.position).add(tmp2.set(0, 0.2, -0.6))
       else tmp.set(o.x * 0.85, o.y * 0.85, game.view === 'far' ? -60 : -30).add(game.rail)
       if (entering && game.entryT < 3.6) tmp.y -= 18 * smoothstep(game.entryT, 0, 1.5)
       cam.lookAt(tmp)
@@ -376,7 +389,9 @@ export default function Player() {
     <>
       <group ref={ship}>
         <group ref={bank}>
-          <Ship kind="player" scale={0.55} flipped flames={flames} />
+          <group scale={0.5}>
+            <FenixShip stripe="#2f8cff" name="FÊNIX 1" suit="#e8742a" flames={flames} />
+          </group>
         </group>
         {/* Bainha de plasma (só aparece na entrada da atmosfera) */}
         <mesh ref={plasma} position={[0, 0, -0.5]} scale={[3.6, 2.4, 7]} visible={false}>

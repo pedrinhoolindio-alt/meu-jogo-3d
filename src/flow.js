@@ -247,9 +247,9 @@ export function toMenu() {
 if (import.meta.env.VITE_DEBUG && typeof window !== 'undefined') window.__flow = { openBriefing, startMission, finishMission, startEntry, endRun }
 
 // Troca a visão da câmera: perseguição → dentro da nave (cabine) → distante (tecla T / botão VISÃO)
-export const VIEW_NAMES = { chase: 'PERSEGUIÇÃO', cockpit: 'CABINE', far: 'DISTANTE' }
+export const VIEW_NAMES = { chase: 'PERSEGUIÇÃO', cinema: 'CINEMA (DE PERTO)', cockpit: 'CABINE', far: 'DISTANTE' }
 export function cycleView() {
-  const order = ['chase', 'cockpit', 'far']
+  const order = ['chase', 'cinema', 'cockpit', 'far']
   game.view = order[(order.indexOf(game.view) + 1) % order.length]
   try {
     localStorage.setItem('fenix-view', game.view)

@@ -18,13 +18,13 @@ npm run dev
 | --- | --- |
 | Mover a nave na tela | Mouse, WASD ou setas |
 | Olhar para trás | V (segure) |
-| Trocar visão: perseguição → **dentro da nave (cabine)** → distante | T ou botão 👁 |
+| Trocar visão: perseguição → **cinema (câmera colada na nave, dá para ver o piloto)** → **dentro da nave (cabine)** → distante | T ou botão 👁 |
 | Atirar | Clique ou Espaço (segure) — a mira trava sozinha em inimigos perto do centro |
 | Turbo | Shift |
 | Giro evasivo (rebate lasers) | Q / E |
 | Mísseis teleguiados | F ou botão do meio |
 | Bomba de prótons | B ou botão direito |
-| Câmera 360° (modo foto) | C |
+| Câmera 360° (modo foto — role o mouse para chegar bem perto da cabine) | C |
 | Pausa | P ou Esc |
 | Som | M |
 
@@ -32,6 +32,13 @@ No celular: joystick na tela (ou arrastar o dedo) para pilotar e botões de tiro
 
 O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis ganham colchetes
 (vermelho = inimigo, verde = cápsula de meta, rosa = chefe). O escudo se recupera sozinho depois de 3 s sem levar dano.
+
+## Visual
+
+- Caças **FÊNIX FX-1** feitos em código com detalhe: placas e rebites no casco, nome pintado no nariz, canhões nas pontas das asas,
+  motores com bocal aceso, luzes de navegação e **cabine de vidro com piloto** (capacete, viseira, macacão, mãos no manche e painel aceso).
+  Cada piloto tem sua cor: Pedro (azul, Fênix 1), Janiele (rosa, Fênix 2) e Fênix 3 (laranja). Arquivo: `src/FenixShip.jsx`.
+- Reflexos de estúdio no metal e no vidro, curva de cor de cinema (ACES), grão de filme leve e antisserrilhado SMAA (`src/Effects.jsx`).
 
 ## Vilão
 
@@ -112,6 +119,7 @@ Os arquivos grandes (modelos e texturas) ficam no repositório público
 | `src/Enemies.jsx` / `src/Motherships.jsx` / `src/Boss.jsx` | Inimigos, naves-mãe e chefe |
 | `src/Lasers.jsx` / `src/EnemyLasers.jsx` / `src/Missiles.jsx` | Tiros, bomba, mísseis e drone |
 | `src/Space.jsx` / `src/Surface.jsx` | Planetas em órbita e subfase planetária (Fortaleza, Lua, Marte, Júpiter, Saturno) |
+| `src/FenixShip.jsx` | Caça do jogador e das alas, com cabine e piloto |
 | `src/Wingmen.jsx` / `src/Pickups.jsx` | Alas e itens |
 | `src/Explosions.jsx` / `src/Environment.jsx` / `src/Effects.jsx` | Visual |
 | `src/characters.js` / `src/radio.js` | Elenco e falas do rádio |
