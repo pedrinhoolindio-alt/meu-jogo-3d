@@ -128,11 +128,12 @@ function Title() {
         <div className="logo-sub">CAMPANHA DE METAS · SESC & SENAC CEARÁ</div>
       </div>
       <p className="story">
-        A Armada do Caos Operacional, do Imperador Eduardo Cavalcante e do Almirante Korrath, quer derrubar as metas do ano. Pedro, lidere o Esquadrão Fênix em 6
+        A Armada do Caos Operacional, do Almirante Korrath e de um chefe misterioso, quer derrubar as metas do ano. Pedro, lidere o Esquadrão Fênix em 6
         missões — matrículas, atendimentos, turmas, turismo, ouvidoria e o fechamento anual — e bata cada meta antes do prazo.
       </p>
       <div className="crew">
-        {['pedro', 'janiele', 'jonas', 'roberta', 'ivone', 'alan', 'eduardo'].map((id) => (
+        {/* O vilão fica de fora de propósito: ele é a surpresa da primeira missão */}
+        {['pedro', 'janiele', 'jonas', 'roberta', 'ivone', 'alan'].map((id) => (
           <div className={`crew-card ${CAST[id].hostile ? 'enemy' : ''}`} key={id} style={{ '--accent': CAST[id].color }}>
             <Portrait who={id} />
             <div className="crew-name">{CAST[id].name}</div>
