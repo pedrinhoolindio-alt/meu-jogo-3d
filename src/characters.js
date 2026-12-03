@@ -14,7 +14,6 @@ export const CAST = {
     role: 'Comandante · Cruzador Aurora',
     color: '#4fb3ff',
     photo: 'roberta',
-    holo: true, // aparece como transmissão holográfica da ponte
   },
   ivone: {
     name: 'Ivone',
@@ -27,6 +26,12 @@ export const CAST = {
     role: 'Chefe da Equipe · Fênix 2',
     color: '#ff7ad9',
     photo: 'janiele',
+  },
+  jonas: {
+    name: 'Jonas',
+    role: 'Piloto · Fênix 3',
+    color: '#ff8a3d',
+    photo: 'jonas',
   },
   alan: {
     name: 'Alan',
@@ -63,7 +68,10 @@ const VILLAIN_INTRO = [
 
 export const LINES = {
   briefing: [l('roberta', 'Esquadrão Fênix, aqui é a comandante Roberta. As metas do Sesc e do Senac dependem de vocês. Pedro, você lidera!')],
-  briefing2: [l('janiele', 'Janiele na sua asa esquerda, Pedro. Equipe pronta — vamos mostrar como se voa!')],
+  briefing2: [
+    l('janiele', 'Janiele na sua asa esquerda, Pedro. Equipe pronta — vamos mostrar como se voa!'),
+    l('jonas', 'Jonas, Fênix 3, na sua asa direita. Pode ir na frente, Pedro, que eu cubro.'),
+  ],
   wave1: [l('ivone', 'Centro de Comando: primeira linha rompida! Interceptadores entrando pelos flancos.')],
   wave2: [l('ivone', 'Centro de Comando: bombardeiros pesados no radar. Derrubem antes que alcancem a Aurora!')],
   bossWarning: [l('ivone', 'Alerta máximo! Assinatura gigante saindo do hiperespaço... é a Fortaleza Korrath!')],
@@ -242,11 +250,16 @@ export const LINES = {
     l('alan', 'Segure V para olhar para trás e ver quem está na sua cola.'),
     l('alan', 'Bombas de prótons (B ou botão direito) limpam tudo num raio enorme.'),
     l('janiele', 'Tô vendo a frota inimiga no horizonte. É grande...'),
+    l('jonas', 'Fênix 3 em posição. Motores no verde, canhões no verde.'),
+    l('jonas', 'Pedro, tem dois tentando te cercar pela direita. Deixa comigo.'),
+    l('jonas', 'Esse céu tá mais cheio que fila de matrícula em janeiro!'),
   ],
   wingKill: [
     l('janiele', 'Peguei um! Fênix 2 marcando ponto!'),
     l('janiele', 'Abatido! A equipe não perdoa.'),
     l('janiele', 'Esse era seu, Pedro. Foi mal!'),
+    l('jonas', 'Fênix 3: um a menos!'),
+    l('jonas', 'Derrubei! Pode marcar na conta do Jonas.'),
   ],
   pickup_shield: [l('alan', 'Reparo instalado. Escudos reforçados!')],
   pickup_weapon1: [l('alan', 'Upgrade recebido: quatro canhões sincronizados!')],

@@ -132,7 +132,7 @@ function Title() {
         missões — matrículas, atendimentos, turmas, turismo, ouvidoria e o fechamento anual — e bata cada meta antes do prazo.
       </p>
       <div className="crew">
-        {['pedro', 'roberta', 'ivone', 'janiele', 'alan', 'eduardo'].map((id) => (
+        {['pedro', 'janiele', 'jonas', 'roberta', 'ivone', 'alan', 'eduardo'].map((id) => (
           <div className={`crew-card ${CAST[id].hostile ? 'enemy' : ''}`} key={id} style={{ '--accent': CAST[id].color }}>
             <Portrait who={id} />
             <div className="crew-name">{CAST[id].name}</div>

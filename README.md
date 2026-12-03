@@ -49,6 +49,12 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
   grave sintetizado e reverberação (`src/audio.js`).
 - Reflexos de estúdio no metal e no vidro, curva de cor de cinema (ACES), grão de filme leve e antisserrilhado SMAA (`src/Effects.jsx`).
 
+## Equipe
+
+Retratos de piloto fotorrealistas (gerados no ChatGPT a partir das fotos da equipe; originais em `assets-src/originals/pilots/`,
+recortes em `assets-src/portraits/`): Pedro (Fênix Líder), Janiele (Fênix 2), **Jonas (Fênix 3, novo)**, Cmdte. Roberta, Ivone e Alan.
+O holograma da nave do Imperador mostra o Eduardo pilotando.
+
 ## Vilão
 
 **Lorde Eduardo Cavalcante**, Imperador da Armada do Caos, fala pelo rádio no começo de cada missão, quando chegam

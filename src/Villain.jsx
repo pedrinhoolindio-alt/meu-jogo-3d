@@ -92,7 +92,7 @@ export default function Villain() {
   )
 
   const texture = useMemo(() => {
-    const t = new THREE.TextureLoader().load(photoUrl('eduardo'))
+    const t = new THREE.TextureLoader().load(photoUrl('eduardoPilot') || photoUrl('eduardo'))
     t.colorSpace = THREE.SRGBColorSpace
     return t
   }, [])

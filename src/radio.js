@@ -67,3 +67,6 @@ export function clearRadio() {
   clearTimeout(timer)
   ui.set({ radio: null })
 }
+
+// Gancho de depuração (só existe quando o build é feito com VITE_DEBUG=1)
+if (import.meta.env.VITE_DEBUG && typeof window !== 'undefined') window.__say = say
