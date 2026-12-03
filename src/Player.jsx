@@ -5,9 +5,9 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game, CONFIG, BOUNDS, damp, bestTarget } from './gameState'
-import { M } from './models'
+import { M, Ship } from './models'
 import Cockpit from './Cockpit'
-import FenixShip from './FenixShip'
+import Ribbon from './Ribbon'
 import { sfx, setEngine } from './audio'
 import { arriveSurface, finishEntry } from './flow'
 
@@ -397,9 +397,11 @@ export default function Player() {
     <>
       <group ref={ship}>
         <group ref={bank}>
-          <group scale={0.5}>
-            <FenixShip stripe="#2f8cff" name="FÊNIX 1" suit="#e8742a" flames={flames} trails />
-          </group>
+          {/* Nave HD (modelo 3D gerado da arte do Pedro); nariz para −Z */}
+          <Ship kind="player" scale={0.55} flipped flames={flames} />
+          {/* Rastros de vapor nas pontas das asas */}
+          <Ribbon offset={[-2.1, -0.1, 0.9]} width={0.07} />
+          <Ribbon offset={[2.1, -0.1, 0.9]} width={0.07} />
         </group>
         {/* Bainha de plasma (só aparece na entrada da atmosfera) */}
         <mesh ref={plasma} position={[0, 0, -0.5]} scale={[3.6, 2.4, 7]} visible={false}>

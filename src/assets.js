@@ -6,7 +6,7 @@ import PHOTOS from './embedded/portraits'
 
 const LOCAL = (import.meta.env.BASE_URL || '/') + 'assets/'
 // Versão fixa (commit) para a CDN não servir arquivos antigos do cache
-export const ASSETS_VERSION = 'd31b68067eb9506bd7edbc4c7e200e6633dc500a'
+export const ASSETS_VERSION = '74852fdb85d558f837e01f737e658fb1193a227d'
 const CDN = `https://cdn.jsdelivr.net/gh/pedrinhoolindio-alt/fenix-assets@${ASSETS_VERSION}/`
 
 let base = CDN
@@ -26,20 +26,20 @@ export const planetUrl = (file) => `${base}planets/${file}`
 
 // Modelos (Quaternius Ultimate Spaceships Pack — CC0) com mapas PBR gerados
 export const SHIPS = {
-  player: 'executioner_blue',
-  janiele: 'executioner_green',
-  wing3: 'executioner_orange',
-  fighter: 'dispatcher_red',
-  interceptor: 'striker_red',
+  player: 'fenix_hd',
+  janiele: 'ala_hd',
+  wing3: 'ala_hd',
+  fighter: 'caos_hd',
+  interceptor: 'caos_hd',
   bomber: 'insurgent_red',
   kamikaze: 'zenith_red',
   gunship: 'omen_red',
   carrier: 'challenger_red',
   sniper: 'spitfire_red',
   swarm: 'zenith_purple',
-  ace: 'dispatcher_purple',
-  raptor: 'striker_purple',
-  corsair: 'bob_red',
+  ace: 'caos_hd',
+  raptor: 'caos_hd',
+  corsair: 'caos_hd',
   manta: 'bob_purple',
   warden: 'omen_purple',
   tormenta: 'insurgent_purple',
@@ -51,8 +51,19 @@ export const SHIPS = {
   villain: 'dispatcher_red', // nave do Imperador (o casco é escurecido em Villain.jsx)
   boss: 'pancake_red',
   bossPurple: 'pancake_purple',
-  allyCruiser: 'imperial_blue',
+  allyCruiser: 'cruzador_hd',
   enemyCruiser: 'imperial_red',
+}
+
+// Naves HD geradas a partir das artes do Pedro (ChatGPT → Tripo AI, image-to-3D) e otimizadas
+// (texturas WebP 1024, malha compactada com meshopt). O arquivo vem com ~1 unidade de comprimento,
+// nariz para +Z. fit = maior medida horizontal desejada (igual à do modelo antigo que ela substitui);
+// exhausts = bocais dos motores em unidades do arquivo original (antes do fit).
+export const HD_SHIPS = {
+  fenix_hd: { fit: 7, exhausts: [[-0.14, 0.17, -0.5], [0.14, 0.17, -0.5]] },
+  ala_hd: { fit: 7, exhausts: [[-0.14, 0.17, -0.5], [0.14, 0.17, -0.5]] },
+  cruzador_hd: { fit: 20, flame: 1.6, exhausts: [[0, 0.19, -0.5], [0, 0.09, -0.5]] },
+  caos_hd: { fit: 9, tint: '#8c8c96', exhausts: [[-0.12, 0.12, -0.5], [0.12, 0.12, -0.5]] },
 }
 
 // Foto/avatar do personagem (data URL embutido — repositório privado)

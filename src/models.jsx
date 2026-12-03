@@ -4,6 +4,7 @@
 // os inimigos ficam como estão (vêm em direção ao jogador).
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
+import { HD_SHIPS } from './assets'
 import * as THREE from 'three'
 import { modelUrl, SHIPS } from './assets'
 
@@ -56,7 +57,7 @@ export const getGlow = () => (_glow ||= glowTexture())
 
 // Ajusta os materiais do glTF uma única vez (metal com reflexo do mapa de ambiente)
 const tuned = new WeakSet()
-function tune(scene) {
+function tune(scene, hd) {
   if (tuned.has(scene)) return
   tuned.add(scene)
   scene.traverse((o) => {
@@ -69,6 +70,7 @@ function tune(scene) {
       }
       if (m.normalMap) m.normalScale.set(1.2, 1.2)
       m.envMapIntensity = 1.6
+      if (hd && hd.tint) m.color.set(hd.tint) // escurece/tinge o casco (a cor multiplica a textura)
       for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8
       o.castShadow = true
       o.receiveShadow = true
@@ -83,7 +85,22 @@ function tune(scene) {
 export function useShip(key) {
   const { scene } = useGLTF(modelUrl(SHIPS[key]))
   return useMemo(() => {
-    tune(scene)
+    const hd = HD_SHIPS[SHIPS[key]]
+    tune(scene, hd)
+    if (hd) {
+      // Nave HD: escala para o tamanho do modelo antigo e motores vindos da tabela
+      const raw = scene.clone(true)
+      const b0 = new THREE.Box3().setFromObject(raw)
+      const s0 = b0.getSize(new THREE.Vector3())
+      const k = hd.fit / Math.max(s0.x, s0.z)
+      const c0 = b0.getCenter(new THREE.Vector3())
+      raw.position.copy(c0).multiplyScalar(-k)
+      raw.scale.setScalar(k)
+      const obj = new THREE.Group()
+      obj.add(raw)
+      const exhausts = hd.exhausts.map((e) => ({ pos: new THREE.Vector3(...e).sub(c0).multiplyScalar(k), size: (hd.flame || 1) * k * 0.09 }))
+      return { obj, exhausts, size: s0.clone().multiplyScalar(k) }
+    }
     const obj = scene.clone(true)
     const box = new THREE.Box3().setFromObject(obj)
     const center = box.getCenter(new THREE.Vector3())

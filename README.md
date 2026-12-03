@@ -36,6 +36,10 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
 
 ## Visual
 
+- **Naves HD**: as artes que o Pedro gerou no ChatGPT viraram modelos 3D no Tripo AI (image-to-3D) e foram otimizadas
+  (texturas WebP, malha meshopt): a nave do jogador (laranja e branca), as alas (azul e amarela), os caças do Caos
+  (Vespa, Lança, Espectro, Raptor, Corsário) e o cruzador aliado. Tabela `HD_SHIPS` em `src/assets.js`.
+
 - Caças **FÊNIX FX-1** feitos em código com detalhe: placas e rebites no casco, nome pintado no nariz, canhões nas pontas das asas,
   motores com bocal aceso, luzes de navegação e **cabine de vidro com piloto** (capacete, viseira, macacão, mãos no manche e painel aceso).
   Cada piloto tem sua cor: Pedro (azul, Fênix 1), Janiele (rosa, Fênix 2) e Fênix 3 (laranja). Arquivo: `src/FenixShip.jsx`.
@@ -143,6 +147,7 @@ Os arquivos grandes (modelos e texturas) ficam no repositório público
 
 ## Créditos
 
+- Naves HD: artes do Pedro (ChatGPT) → Tripo AI (modelos públicos, uso não comercial)
 - Naves: Quaternius Ultimate Spaceships Pack (CC0)
 - Terra: NASA Visible Earth (domínio público) · Céu: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO)
 - Planetas: Solar System Scope (CC BY 4.0)

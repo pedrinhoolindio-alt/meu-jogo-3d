@@ -5,7 +5,8 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game, damp, rand, bestTarget } from './gameState'
-import FenixShip from './FenixShip'
+import { Ship } from './models'
+import Ribbon from './Ribbon'
 import { sfx } from './audio'
 
 const { lerp, clamp } = THREE.MathUtils
@@ -99,9 +100,10 @@ export default function Wingmen() {
       {ALLIES.map((a, i) => (
         <group key={a.id} ref={(el) => (refs.current[i] = el)}>
           <group ref={(el) => (banks.current[i] = el)}>
-            <group scale={0.4}>
-              <FenixShip stripe={a.stripe} name={a.name} suit={a.suit} helmet={a.helmet} trails />
-            </group>
+            {/* Nave HD das alas (modelo 3D gerado da arte azul e amarela) */}
+            <Ship kind={a.id} scale={0.45} flipped />
+            <Ribbon offset={[-1.6, -0.1, 0.7]} width={0.06} />
+            <Ribbon offset={[1.6, -0.1, 0.7]} width={0.06} />
           </group>
         </group>
       ))}

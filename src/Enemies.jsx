@@ -12,22 +12,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game, ENEMY_TYPES, frameDt, rand, damp, segmentSphere, hitsShip, damagePlayer, addScore } from './gameState'
 import { EnemyModel } from './models'
-import FenixShip from './FenixShip'
-
-// Caças do Caos COM PILOTO À VISTA (cabine de vidro). Os outros tipos continuam com os modelos 3D prontos.
-//  s = escala · tint = cor do casco · stripe = cor das faixas · wing = [largura, comprimento] da asa
-export const PILOTED = {
-  fighter: { s: 0.5, tint: '#6a707a', stripe: '#d62a2a', wing: [1, 1], name: 'VESPA' },
-  interceptor: { s: 0.46, tint: '#7a6f66', stripe: '#ff7a1a', wing: [0.78, 1.15], name: 'LANÇA' },
-  ace: { s: 0.56, tint: '#3a3d44', stripe: '#a040ff', wing: [1.12, 0.95], name: 'ESPECTRO' },
-  raptor: { s: 0.56, tint: '#5d6a5a', stripe: '#e8c000', wing: [1.05, 1.1], name: 'RAPTOR' },
-  corsair: { s: 0.66, tint: '#4c5866', stripe: '#28c0a0', wing: [1.25, 1.2], name: 'CORSÁRIO' },
-}
-// Cabeça do piloto no espaço local do grupo do inimigo (nariz para +Z): usada pela câmera de alvo
-export function pilotHead(type, out) {
-  const P = PILOTED[type]
-  return out.set(0, 0.56, 0.424).multiplyScalar(P.s)
-}
+// Caças do Caos com o modelo 3D HD (gerado da arte do Pedro)
+export const HD_TYPES = { fighter: 1, interceptor: 1, ace: 1, raptor: 1, corsair: 1 }
 import { sfx } from './audio'
 
 const MAX = 30
@@ -85,14 +71,7 @@ function Slot({ index, bind }) {
   return (
     <>
       <group ref={group} visible={false}>
-        {T && PILOTED[type] ? (
-          // FenixShip tem o nariz para −Z; o inimigo voa com o nariz para +Z → gira 180°
-          <group rotation={[0, Math.PI, 0]} scale={PILOTED[type].s}>
-            <FenixShip hostile lod={90} tint={PILOTED[type].tint} stripe={PILOTED[type].stripe} wing={PILOTED[type].wing} name={PILOTED[type].name} suit="#151515" helmet="#0d0d0d" />
-          </group>
-        ) : (
-          T && <EnemyModel kind={T.model} scale={T.scale} />
-        )}
+        {T && <EnemyModel kind={T.model} scale={T.scale} />}
       </group>
       <mesh ref={beam} visible={false}>
         <cylinderGeometry args={[0.05, 0.05, 1, 6]} />

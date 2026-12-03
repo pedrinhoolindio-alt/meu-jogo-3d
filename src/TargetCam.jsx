@@ -1,7 +1,6 @@
 // src/TargetCam.jsx
 // CÂMERA DE ALVO (estilo Ace Combat / Star Fox): uma janelinha no canto da tela mostra, bem de perto,
-// a cabine do caça inimigo mais próximo à sua frente — dá para ver o PILOTO do Caos (capacete preto,
-// viseira vermelha acesa, respirador). Tecla R liga/desliga.
+// o caça inimigo mais próximo à sua frente (nave HD do Caos). Tecla R liga/desliga.
 //
 // Como funciona: depois que a imagem principal é desenhada (prioridade 1 = pós-processamento),
 // esta rotina (prioridade 2) desenha a MESMA cena de novo, com outra câmera, só dentro de um
@@ -10,7 +9,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game } from './gameState'
-import { PILOTED, pilotHead } from './Enemies'
+import { HD_TYPES } from './Enemies'
+import { ENEMY_TYPES } from './gameState'
 
 const CALLSIGNS = ['K-07', 'R-13', 'V-21', 'X-04', 'Z-66', 'M-90', 'D-12', 'S-31', 'T-48', 'B-05']
 const head = new THREE.Vector3()
@@ -21,7 +21,7 @@ const q = new THREE.Quaternion()
 
 function enemyScore(e) {
   // Só caças com piloto, ativos, à frente da esquadrilha e a até 260 unidades
-  if (!e.active || !e.obj || !PILOTED[e.type]) return Infinity
+  if (!e.active || !e.obj || !HD_TYPES[e.type]) return Infinity
   toE.subVectors(e.pos, game.shipPos)
   if (toE.z > 5) return Infinity // já passou para trás
   const d = toE.length()
@@ -84,7 +84,7 @@ export default function TargetCam() {
     }
     const e = s.cur
     const g = e.obj
-    const P = PILOTED[e.type]
+    const T = ENEMY_TYPES[e.type]
 
     // ---- Tamanho e lugar da janela (abaixo do radar; no celular, menor) ----
     const W = Math.round(Math.min(250, size.width * 0.34))
@@ -98,8 +98,8 @@ export default function TargetCam() {
         s.box = box
         Object.assign(el.style, { left: x + 'px', top: top + 'px', width: W + 'px', height: H + 'px' })
       }
-      const label = `ALVO · ${P.name}`
-      const sub = `PILOTO DO CAOS ${e.callsign} · ${Math.round(e.pos.distanceTo(game.shipPos))} m`
+      const label = `ALVO · ${T.name.toUpperCase()}`
+      const sub = `CAÇA DO CAOS ${e.callsign} · ${Math.round(e.pos.distanceTo(game.shipPos))} m`
       if (s.label !== label + sub) {
         s.label = label + sub
         el.children[0].textContent = label
@@ -107,13 +107,12 @@ export default function TargetCam() {
       }
     }
 
-    // ---- Câmera: na frente e um pouco ao lado/acima da cabine, olhando para o rosto do piloto ----
+    // ---- Câmera: à frente e um pouco acima/ao lado do caça, olhando para ele (estilo câmera de perseguição) ----
     // Pontos no espaço local do inimigo (nariz = +Z) → mundo com matrixWorld (inclui a inclinação da curva)
     g.updateMatrixWorld()
-    pilotHead(e.type, head)
-    eye.copy(head).add(up.set(0.5, 0.1, 1.75).multiplyScalar(P.s))
-    head.applyMatrix4(g.matrixWorld)
-    eye.applyMatrix4(g.matrixWorld)
+    const R = T.scale * 6 // ~ meio comprimento da nave
+    head.set(0, 0, 0).applyMatrix4(g.matrixWorld)
+    eye.set(R * 0.9, R * 0.45, R * 2.1).applyMatrix4(g.matrixWorld)
     g.getWorldQuaternion(q)
     cam.position.copy(eye)
     cam.up.copy(up.set(0, 1, 0).applyQuaternion(q))
