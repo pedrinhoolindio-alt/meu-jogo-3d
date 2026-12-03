@@ -41,6 +41,12 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
   Cada piloto tem sua cor: Pedro (azul, Fênix 1), Janiele (rosa, Fênix 2) e Fênix 3 (laranja). Arquivo: `src/FenixShip.jsx`.
 - Caças inimigos Vespa, Lança, Espectro, Raptor e Corsário também têm cabine e **piloto do Caos** (capacete preto, viseira vermelha acesa, respirador).
   A **câmera de alvo** (`src/TargetCam.jsx`) mostra o rosto do piloto do caça mais próximo numa janela abaixo do radar.
+- Explosões de cinema (`src/Explosions.jsx`): clarão, bola de fogo turbulenta, fumaça que sobe, faíscas esticadas,
+  destroços girando que soltam fogo e fumaça. Naves avariadas soltam fumaça (e labaredas quando estão quase caindo);
+  a sua nave também, quando o escudo fica baixo.
+- Rastros de vapor nas pontas das asas (`src/Ribbon.jsx`) e nuvens na altura do voo no céu de Fortaleza.
+- Sons gravados de verdade (explosões, lasers, impactos de metal, míssil — Kenney Sci-Fi Sounds, CC0) misturados com
+  grave sintetizado e reverberação (`src/audio.js`).
 - Reflexos de estúdio no metal e no vidro, curva de cor de cinema (ACES), grão de filme leve e antisserrilhado SMAA (`src/Effects.jsx`).
 
 ## Vilão
@@ -134,4 +140,5 @@ Os arquivos grandes (modelos e texturas) ficam no repositório público
 - Naves: Quaternius Ultimate Spaceships Pack (CC0)
 - Terra: NASA Visible Earth (domínio público) · Céu: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO)
 - Planetas: Solar System Scope (CC BY 4.0)
+- Sons: Kenney Sci-Fi Sounds (CC0)
 - Fortaleza: Esri, Maxar, Earthstar Geographics e comunidade GIS · Sentinel-2 cloudless — s2maps.eu, EOX IT Services GmbH (dados Copernicus 2016, CC BY 4.0)

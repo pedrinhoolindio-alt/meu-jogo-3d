@@ -1,5 +1,7 @@
 // src/audio.js
-// Áudio 100% sintetizado com a Web Audio API (sem arquivos de som).
+// Áudio com a Web Audio API: sons GRAVADOS de verdade (Kenney Sci-Fi Sounds, CC0 — explosões, lasers,
+// impactos de metal, míssil) misturados com camadas sintetizadas (grave no peito, estalos, reverberação).
+// Se os arquivos não carregarem, tudo continua funcionando só com os sons sintetizados.
 // Cadeia: sons → (seco + envio para reverberação) → compressor → alto-falantes.
 let ctx = null
 let master, comp, sfxBus, musicBus, reverb, reverbIn, noiseBuf
@@ -52,7 +54,56 @@ export function initAudio() {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   }
   if (ctx.state === 'suspended') ctx.resume()
+  loadSamples()
 }
+
+// ---------------------------------------------------------------------------
+// Sons gravados: baixados uma vez e decodificados para a memória (AudioBuffer)
+// ---------------------------------------------------------------------------
+const SAMPLE_FILES = {
+  boom: ['boom1', 'boom2', 'boom3', 'boom4'],
+  boomlow: ['boomlow1', 'boomlow2'],
+  laser: ['laser1', 'laser2', 'laser3'],
+  laserbig: ['laserbig'],
+  metal: ['metal1', 'metal2'],
+  missile: ['missile'],
+}
+const buffers = {}
+let sampleBase = null
+let samplesStarted = false
+export function setSoundBase(assetBase) {
+  sampleBase = assetBase + 'sounds/'
+  if (ctx) loadSamples()
+}
+function loadSamples() {
+  if (!sampleBase || samplesStarted || !ctx) return
+  samplesStarted = true
+  for (const [group, names] of Object.entries(SAMPLE_FILES)) {
+    buffers[group] = []
+    for (const n of names) {
+      fetch(sampleBase + n + '.mp3')
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
+        .then((buf) => buffers[group].push(buf))
+        .catch(() => {})
+    }
+  }
+}
+// Toca um som gravado do grupo (sorteia uma variação). rate = velocidade/tom (0,8 = mais grave e lento)
+function sample(group, { vol = 0.5, rate = 1, pan = 0, wet = 0.25, at } = {}) {
+  const list = buffers[group]
+  if (!ctx || !list || !list.length) return false
+  const src = ctx.createBufferSource()
+  src.buffer = list[(Math.random() * list.length) | 0]
+  src.playbackRate.value = rate
+  const g = ctx.createGain()
+  g.gain.value = vol
+  src.connect(g)
+  g.connect(out({ wet, pan }))
+  src.start(at ?? ctx.currentTime)
+  return true
+}
+const rr = (a, b) => a + Math.random() * (b - a)
 
 function can(name, gap) {
   if (!ctx) return false
@@ -151,6 +202,10 @@ function fmZap({ f0, f1, ratio = 1.5, index = 600, dur = 0.22, vol = 0.12, o = {
 export const sfx = {
   laser(pan = 0) {
     if (!can('laser', 0.05)) return
+    if (sample('laser', { vol: 0.32, rate: rr(0.92, 1.08), wet: 0.15, pan })) {
+      fmZap({ f0: 1400, f1: 160, ratio: 1.41, index: 900, dur: 0.12, vol: 0.025, o: { wet: 0.1, pan } })
+      return
+    }
     fmZap({ f0: 1400, f1: 160, ratio: 1.41, index: 900, dur: 0.2, vol: 0.09, o: { wet: 0.18, pan } })
     noise({ dur: 0.04, vol: 0.06, type: 'highpass', f0: 5000, f1: 3000, o: { wet: 0, pan } })
   },
@@ -158,20 +213,26 @@ export const sfx = {
     if (can('wing', 0.08)) fmZap({ f0: 1700, f1: 260, ratio: 1.41, index: 700, dur: 0.16, vol: 0.035, o: { wet: 0.3, pan } })
   },
   enemyLaser() {
-    if (can('elaser', 0.08)) fmZap({ f0: 520, f1: 90, ratio: 2.01, index: 400, dur: 0.24, vol: 0.045, o: { wet: 0.35 } })
+    if (!can('elaser', 0.08)) return
+    if (!sample('laser', { vol: 0.13, rate: rr(0.55, 0.68), wet: 0.4 })) fmZap({ f0: 520, f1: 90, ratio: 2.01, index: 400, dur: 0.24, vol: 0.045, o: { wet: 0.35 } })
   },
   hitEnemy() {
     if (!can('hitE', 0.03)) return
+    sample('metal', { vol: 0.22, rate: rr(1.3, 1.7), wet: 0.12 })
     noise({ dur: 0.07, vol: 0.12, type: 'bandpass', f0: 3200, f1: 1800, q: 2, o: { wet: 0.1 } })
     tone({ type: 'triangle', f0: 900, f1: 500, dur: 0.06, vol: 0.05, o: { wet: 0 } })
   },
   explosion(big = false) {
     if (!can(big ? 'boomB' : 'boom', big ? 0.1 : 0.05)) return
     const t = ctx.currentTime
+    const pan = rr(-0.35, 0.35)
+    // Explosão GRAVADA (tom e velocidade sorteados para nenhuma soar igual à outra)
+    const real = sample('boom', { vol: big ? 1.1 : 0.75, rate: big ? rr(0.68, 0.8) : rr(0.85, 1.12), wet: big ? 0.55 : 0.35, pan })
+    if (big) sample('boomlow', { vol: 1.1, rate: rr(0.8, 0.95), wet: 0.45 })
     // Grave (soco no peito)
-    tone({ type: 'sine', f0: big ? 85 : 110, f1: 28, dur: big ? 1.4 : 0.7, vol: big ? 0.8 : 0.5, o: { wet: 0.2 } })
-    // Corpo da explosão: ruído com filtro que fecha
-    noise({ dur: big ? 1.8 : 0.9, vol: big ? 0.6 : 0.4, f0: big ? 2500 : 3000, f1: 70, o: { wet: 0.45 } })
+    tone({ type: 'sine', f0: big ? 75 : 100, f1: 26, dur: big ? 1.6 : 0.6, vol: big ? 0.75 : 0.35, o: { wet: 0.15 } })
+    // Corpo da explosão: ruído com filtro que fecha (mais discreto quando há som gravado)
+    noise({ dur: big ? 1.8 : 0.9, vol: (big ? 0.6 : 0.4) * (real ? 0.35 : 1), f0: big ? 2500 : 3000, f1: 70, o: { wet: 0.45 } })
     // Estalos de destroços
     for (let i = 0; i < (big ? 9 : 4); i++) {
       noise({ dur: 0.05, vol: 0.12, type: 'bandpass', f0: 1500 + Math.random() * 3000, f1: 800, q: 3, at: t + 0.05 + Math.random() * (big ? 0.9 : 0.4), o: { wet: 0.3, pan: Math.random() * 1.6 - 0.8 } })
@@ -179,6 +240,7 @@ export const sfx = {
   },
   hit() {
     if (!can('hit', 0.12)) return
+    sample('metal', { vol: 0.9, rate: rr(0.8, 0.95), wet: 0.3 })
     // Impacto metálico no casco: parciais inarmônicos + baque
     ;[220, 347, 563, 811].forEach((f, i) => tone({ type: 'sine', f0: f, f1: f * 0.94, dur: 0.6 - i * 0.1, vol: 0.09, o: { wet: 0.3 } }))
     tone({ type: 'sine', f0: 140, f1: 45, dur: 0.35, vol: 0.45, o: { wet: 0.1 } })
@@ -232,6 +294,7 @@ export const sfx = {
   },
   missile() {
     if (!can('missile', 0.15)) return
+    if (sample('missile', { vol: 0.55, rate: rr(0.95, 1.1), wet: 0.3 })) return
     // "Whoosh" de lançamento: ruído subindo + tom grave
     noise({ dur: 0.6, vol: 0.22, type: 'bandpass', f0: 500, f1: 2600, q: 1.2, attack: 0.05, o: { wet: 0.35 } })
     tone({ type: 'sawtooth', f0: 90, f1: 160, dur: 0.4, vol: 0.06, o: { wet: 0.2 } })
@@ -242,13 +305,14 @@ export const sfx = {
     tone({ type: 'sine', f0: 300, f1: 1400, dur: 1.0, vol: 0.05, attack: 0.3, o: { wet: 0.4 } })
   },
   beam() {
-    if (can('beam', 0.1)) fmZap({ f0: 900, f1: 60, ratio: 2.5, index: 1400, dur: 0.45, vol: 0.12, o: { wet: 0.5 } })
+    if (can('beam', 0.1) && !sample('laserbig', { vol: 0.5, rate: rr(0.85, 1), wet: 0.45 })) fmZap({ f0: 900, f1: 60, ratio: 2.5, index: 1400, dur: 0.45, vol: 0.12, o: { wet: 0.5 } })
   },
   bombLaunch() {
     if (can('bombL', 0.2)) tone({ type: 'sine', f0: 120, f1: 420, dur: 0.4, vol: 0.2, o: { wet: 0.4 } })
   },
   bomb() {
     if (!can('bomb', 0.2)) return
+    sample('boomlow', { vol: 1.2, rate: 0.7, wet: 0.6 })
     tone({ type: 'sine', f0: 60, f1: 22, dur: 2.4, vol: 0.9, o: { wet: 0.3 } })
     noise({ dur: 2.6, vol: 0.7, f0: 1800, f1: 40, o: { wet: 0.7 } })
     this.explosion(true)

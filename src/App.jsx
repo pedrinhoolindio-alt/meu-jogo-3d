@@ -28,7 +28,7 @@ import Screens from './ui/Screens'
 import { game } from './gameState'
 import { ui, useUI } from './store'
 import { startGame, togglePause, togglePhoto, cycleView } from './flow'
-import { toggleMute, handleUploadedAudioFiles } from './audio'
+import { toggleMute, handleUploadedAudioFiles, setSoundBase } from './audio'
 
 // ---------------------------------------------------------------------------
 // Entrada (mouse + teclado) → escreve no estado global `game`
@@ -276,7 +276,8 @@ export default function App() {
 
   // Descobre de onde baixar os modelos (pasta local ou GitHub) antes de montar a cena
   useEffect(() => {
-    resolveAssetBase().then(() => {
+    resolveAssetBase().then((b) => {
+      setSoundBase(b)
       preloadShips()
       setReady(true)
     })

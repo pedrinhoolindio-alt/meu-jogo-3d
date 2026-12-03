@@ -7,6 +7,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game } from './gameState'
+import Ribbon from './Ribbon'
 
 // ---------------------------------------------------------------------------
 // Texturas geradas em canvas (cacheadas): placas do casco, rebites e sujeira
@@ -367,7 +368,7 @@ const _wp = new THREE.Vector3()
  * tint: cor do casco · wing: [largura, comprimento] das asas (varia o formato por tipo)
  * lod: distância em que os detalhes (piloto, painel, decalques) somem para economizar desempenho
  */
-export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit = '#e8742a', helmet = '#f2f2f2', flames, hostile = false, tint = '#ffffff', wing = [1, 1], lod = 0 }) {
+export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit = '#e8742a', helmet = '#f2f2f2', flames, hostile = false, tint = '#ffffff', wing = [1, 1], lod = 0, trails = false }) {
   const g = geometries()
   const head = useRef()
   const nav = useRef()
@@ -459,6 +460,9 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
           </mesh>
         </group>
       ))}
+
+      {/* Rastros de vapor nas pontas das asas */}
+      {trails && [-1, 1].map((s) => <Ribbon key={'t' + s} offset={[s * 3.3 * wing[0], -0.05, 1.3]} width={0.07} />)}
 
       {/* Luz branca piscando na cauda */}
       <mesh ref={nav} position={[0, 0.3, 2.55]}>

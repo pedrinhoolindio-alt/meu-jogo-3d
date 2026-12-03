@@ -177,6 +177,14 @@ export default function Player() {
       if (playing) {
         game.hurtT = (game.hurtT || 0) + dt
         if (game.hurtT > 3 && game.shield > 0) game.shield = Math.min(CONFIG.maxShield, game.shield + CONFIG.shieldRegen * dt)
+        // Escudo baixo: a nave solta fumaça (e fogo abaixo de 20%) pelo motor
+        if (game.shield < 40 && game.view !== 'cockpit') {
+          game.smokeT = (game.smokeT || 0) - dt
+          if (game.smokeT <= 0) {
+            game.smokeT = 0.045
+            game.fx.smoke(tmp.copy(game.shipPos).add(tmp2.set((Math.random() - 0.5) * 0.8, 0, 1.2)), 0.7, game.shield < 20)
+          }
+        }
       }
 
       // ======================= 2) TRILHO =======================
@@ -390,7 +398,7 @@ export default function Player() {
       <group ref={ship}>
         <group ref={bank}>
           <group scale={0.5}>
-            <FenixShip stripe="#2f8cff" name="FÊNIX 1" suit="#e8742a" flames={flames} />
+            <FenixShip stripe="#2f8cff" name="FÊNIX 1" suit="#e8742a" flames={flames} trails />
           </group>
         </group>
         {/* Bainha de plasma (só aparece na entrada da atmosfera) */}

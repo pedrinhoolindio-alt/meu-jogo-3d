@@ -428,6 +428,14 @@ export default function Enemies() {
       if (!g) continue
       g.visible = true
       e.obj = g // a câmera de alvo usa o grupo para achar a cabine
+      // Nave avariada (menos de 60% da vida) solta fumaça; abaixo de 30%, também labaredas
+      if (e.hp < T.hp * 0.6 && T.hp > 1.5) {
+        e.smokeT = (e.smokeT || 0) - dt
+        if (e.smokeT <= 0) {
+          e.smokeT = 0.05
+          game.fx.smoke(e.pos, T.scale * 1.6, e.hp < T.hp * 0.3)
+        }
+      }
       g.position.copy(e.pos)
       // lookAt aponta o +Z do grupo (nariz do modelo) para onde a nave vai
       g.lookAt(tmp.copy(e.pos).add(e.dir))

@@ -100,7 +100,7 @@ export default function Wingmen() {
         <group key={a.id} ref={(el) => (refs.current[i] = el)}>
           <group ref={(el) => (banks.current[i] = el)}>
             <group scale={0.4}>
-              <FenixShip stripe={a.stripe} name={a.name} suit={a.suit} helmet={a.helmet} />
+              <FenixShip stripe={a.stripe} name={a.name} suit={a.suit} helmet={a.helmet} trails />
             </group>
           </group>
         </group>

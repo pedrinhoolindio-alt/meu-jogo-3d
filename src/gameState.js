@@ -268,7 +268,7 @@ export const game = {
   motherships: [],
   pickups: [],
   boss: null,
-  fx: { explode: noop, sparks: noop, shockwave: noop },
+  fx: { explode: noop, sparks: noop, shockwave: noop, smoke: noop },
   firePlayerLaser: noop,
   fireEnemyLaser: noop,
   fireMissile: noop,
@@ -481,6 +481,9 @@ export function damagePlayer(amount, kind = 'laser') {
   game.combo = 0
   game.multiplier = 1
   sfx.hit()
+  // Faíscas azuis no escudo + lascas laranja do casco
+  game.fx.sparks(game.shipPos, 'blue', 16)
+  game.fx.sparks(game.shipPos, 'orange', 6)
   game.events.push({ type: 'hurt' })
   if (game.shield <= 0) killPlayer()
   return true

@@ -6,7 +6,7 @@ import PHOTOS from './embedded/portraits'
 
 const LOCAL = (import.meta.env.BASE_URL || '/') + 'assets/'
 // Versão fixa (commit) para a CDN não servir arquivos antigos do cache
-export const ASSETS_VERSION = 'f825de52ddb5f30f64f2cf5ec3a95bd9fab02949'
+export const ASSETS_VERSION = 'd31b68067eb9506bd7edbc4c7e200e6633dc500a'
 const CDN = `https://cdn.jsdelivr.net/gh/pedrinhoolindio-alt/fenix-assets@${ASSETS_VERSION}/`
 
 let base = CDN

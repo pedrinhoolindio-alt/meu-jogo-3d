@@ -429,6 +429,46 @@ function Clouds({ color }) {
   )
 }
 
+// Nuvens na ALTURA DO VOO: a esquadrilha atravessa os farrapos de nuvem (sensação de velocidade).
+// Ficam em coordenadas relativas ao trilho; a que passa para trás da câmera renasce lá na frente.
+function FlyClouds({ color }) {
+  const tex = puffTexture()
+  const refs = useRef([])
+  const list = useMemo(
+    () =>
+      Array.from({ length: 14 }, () => ({
+        rel: new THREE.Vector3((Math.random() - 0.5) * 260, Math.random() * 60 - 10, -60 - Math.random() * 700),
+        s: 35 + Math.random() * 55,
+        o: 0.14 + Math.random() * 0.2,
+      })),
+    []
+  )
+  useFrame(({ camera }) => {
+    list.forEach((c, i) => {
+      const sp = refs.current[i]
+      if (!sp) return
+      // Nuvem passou para trás: renasce longe, à frente
+      if (game.rail.z + c.rel.z > camera.position.z + 40) {
+        c.rel.set((Math.random() - 0.5) * 260, Math.random() * 60 - 10, -700 - Math.random() * 100)
+        c.rel.z += camera.position.z - game.rail.z
+      }
+      sp.position.set(game.rail.x + c.rel.x, game.rail.y + c.rel.y, game.rail.z + c.rel.z)
+      // Some quando está quase encostando na câmera (não "tapa" a tela de uma vez)
+      const d = sp.position.distanceTo(camera.position)
+      sp.material.opacity = c.o * Math.min(1, Math.max(0, (d - 6) / 45))
+    })
+  })
+  return (
+    <>
+      {list.map((c, i) => (
+        <sprite key={i} ref={(el) => (refs.current[i] = el)} scale={[c.s * 1.7, c.s * 0.8, 1]}>
+          <spriteMaterial map={tex} color={color} transparent opacity={0} depthWrite={false} fog={false} />
+        </sprite>
+      ))}
+    </>
+  )
+}
+
 function Extras({ kind, sun }) {
   if (kind === 'earthInSky')
     return (
@@ -483,6 +523,7 @@ export default function Surface({ kind }) {
       {cfg.ground === 'tex' && <TexGround cfg={cfg} />}
       {cfg.ground === 'clouds' && <CloudDeck cfg={cfg} />}
       {cfg.clouds && <Clouds color={cfg.clouds} />}
+      {cfg.clouds && !cfg.space && <FlyClouds color={cfg.clouds} />}
       {cfg.extras && <Extras kind={cfg.extras} sun={sun} />}
     </group>
   )
