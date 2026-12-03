@@ -1,5 +1,6 @@
 // src/radio.js
 // Fila de mensagens de rádio. Mensagens urgentes (prioridade maior) interrompem as outras.
+import { net } from './net'
 import { ui } from './store'
 import { LINES, pick } from './characters'
 import { sfx } from './audio'
@@ -14,6 +15,8 @@ export function say(who, text, { priority = 1, key, cooldown = 0 } = {}) {
   const now = performance.now()
   if (key && cooldown && lastSaid[key] && now - lastSaid[key] < cooldown * 1000) return
   if (key) lastSaid[key] = now
+  // Online (líder): a fala também vai para os convidados
+  if (net.inGame && net.isHost) net.outEvents.push(['r', who, text, priority])
   // O Imperador não fala pelo rádio: as frases dele aparecem na própria nave (ou no rosto gigante)
   if (who === 'eduardo' && game.villainQueue) {
     const q = game.villainQueue

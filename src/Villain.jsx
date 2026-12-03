@@ -7,6 +7,7 @@
 // Não pode ser destruída, mas se o jogador acertar 12 tiros ela foge antes da hora (+1.000 pontos).
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { net, netReg } from './net'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore } from './gameState'
 import { Ship, M } from './models'
@@ -176,11 +177,17 @@ export default function Villain() {
     }
   }
 
+  useEffect(() => {
+    netReg('villain', group.current)
+    return () => netReg('villain', null)
+  }, [])
+
   useFrame((state, delta) => {
     const g = group.current
     const dt = frameDt(delta)
     uniforms.time.value = state.clock.elapsedTime
     updateCaptions(Math.min(delta, 0.05))
+    if (net.mirror) return // convidado: a nave do vilão é copiada do líder (as falas chegam pelo rádio)
     if (v.state === 'hidden' || game.phase !== 'playing') {
       if (v.state === 'hidden' || game.phase === 'gameover' || game.phase === 'victory') g.visible = false
       if (v.state !== 'hidden' && (game.phase === 'debrief' || game.phase === 'briefing' || game.phase === 'title')) {
@@ -249,7 +256,7 @@ export default function Villain() {
     // ---------------- Tiros do jogador: não destroem, mas fazem ele fugir ----------------
     if (v.state === 'hold') {
       for (const l of game.playerLasers) {
-        if (!l.active) continue
+        if (!l.active || l.ghost) continue
         if (segmentSphere(l.prev, l.pos, v.pos, HIT_RADIUS)) {
           l.active = false
           v.hits++

@@ -5,6 +5,7 @@
 // Voo livre: a fortaleza sempre gira a "face" (+Z, onde ficam torres e núcleo) para o jogador.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { net, netReg } from './net'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
 import { M, Ship } from './models'
@@ -176,8 +177,21 @@ export default function Boss() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boss])
 
+  // Online: o líder transmite o chefe; os convidados só copiam (registro de espelhamento)
+  useEffect(() => {
+    netReg('boss', group.current, { extra: { get: () => kind, set: (v) => v !== kind && setKind(v) } })
+    turretRefs.current.forEach((t, i) => netReg('bossT' + i, t, { full: false }))
+    netReg('bossS', shieldRef.current, { full: false })
+    return () => {
+      netReg('boss', null)
+      turretRefs.current.forEach((_, i) => netReg('bossT' + i, null))
+      netReg('bossS', null)
+    }
+  }, [kind])
+
   useFrame((state, delta) => {
     const g = group.current
+    if (net.mirror) return // convidado: o NetSync copia o chefe do líder
     g.visible = boss.active
     const dt = frameDt(delta)
     if (!boss.active || !dt) return
@@ -263,7 +277,7 @@ export default function Boss() {
 
       // ---- Colisões com os lasers ----
       for (const l of game.playerLasers) {
-        if (!l.active) continue
+        if (!l.active || l.ghost) continue
         let hit = false
         for (const tu of boss.turrets) {
           if (!tu.alive) continue

@@ -88,7 +88,7 @@ export default function EnemyLasers() {
         // Plasma teleguiado pode ser derrubado pelos lasers do jogador
         if (b.active && b.kind === 'seeker') {
           for (const l of game.playerLasers) {
-            if (l.active && segmentSphere(l.prev, l.pos, b.pos, 1.4)) {
+            if (l.active && !l.ghost && segmentSphere(l.prev, l.pos, b.pos, 1.4)) {
               l.active = false
               b.active = false
               game.fx.sparks(b.pos, 'blue', 12)

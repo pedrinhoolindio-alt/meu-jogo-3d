@@ -6,6 +6,7 @@
 //  - um REATOR na traseira (ponto fraco) protegido por escudo enquanto houver torres
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { net } from './net'
 import * as THREE from 'three'
 import { game, MOTHERSHIP_TYPES, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
 import { useShip, Ship, M } from './models'
@@ -259,12 +260,44 @@ export default function Motherships() {
     const dt = frameDt(delta)
     if (!dt) return
     const playing = game.phase === 'playing' && game.stage !== 'entry'
+    // Online (convidado): naves-mãe copiadas do retrato do líder
+    // linha: [i, tipo, estado, px,py,pz, qx,qy,qz,qw, t, bits das torres, reator vivo, vx,vy,vz]
+    const mirror = net.mirror
+    let rows = null
+    if (mirror) {
+      rows = new Array(MAX)
+      for (const r of (net.world && net.world.mo) || []) rows[r[0]] = r
+    }
 
     for (let i = 0; i < MAX; i++) {
       const m = pool[i]
       const s = slots.current[i]
       if (!s) continue
       const g = s.group.current
+      if (mirror) {
+        const r = rows[i]
+        if (!r) m.active = false
+        else {
+          if (!m.active || m.type !== r[1]) {
+            m.type = r[1]
+            m.name = MOTHERSHIP_TYPES[r[1]].name
+            m.layout = layoutCache.get(r[1]) || null
+            m.needsSetup = true
+            if (s.type !== r[1]) s.setType(r[1])
+          }
+          m.active = true
+          m.state = r[2]
+          const age = Math.min(0.3, performance.now() / 1000 - net.worldT)
+          tmp.set(r[3] + r[13] * age, r[4] + r[14] * age, r[5] + r[15] * age)
+          if (m.pos.distanceToSquared(tmp) > 900) m.pos.copy(tmp)
+          else m.pos.lerp(tmp, damp(10, dt))
+          m.quat.slerp(qTarget.set(r[6], r[7], r[8], r[9]), damp(10, dt))
+          m.vel.set(r[13], r[14], r[15])
+          m.t = r[10]
+          m.mirrorBits = r[11]
+          m.mirrorReactor = r[12]
+        }
+      }
       if (!m.active) {
         if (g) g.visible = false
         continue
@@ -279,6 +312,11 @@ export default function Motherships() {
         setupParts(m)
         m.needsSetup = false
       }
+      if (mirror) {
+        // Convidado: só copia quais torres e o reator ainda existem
+        m.turrets.forEach((t, k) => (t.alive = !!(m.mirrorBits & (1 << k))))
+        if (m.reactor) m.reactor.alive = !!m.mirrorReactor
+      } else {
       m.t += dt
 
       // ---------------- Movimento: cruzeiro lento rumo a pontos aleatórios ----------------
@@ -342,7 +380,7 @@ export default function Motherships() {
 
         // ---------------- Lasers do jogador ----------------
         for (const l of game.playerLasers) {
-          if (!l.active) continue
+          if (!l.active || l.ghost) continue
           let hit = false
           for (const p of m.targets) {
             if (!p.alive) continue
@@ -390,6 +428,8 @@ export default function Motherships() {
           continue
         }
       }
+
+      } // fim da lógica (só o líder ou o jogo solo)
 
       // ---------------- Visual ----------------
       if (!g) continue

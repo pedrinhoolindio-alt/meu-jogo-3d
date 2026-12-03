@@ -1,6 +1,8 @@
 // src/ui/Hud.jsx
 // HUD: lê o estado do jogo a cada quadro e escreve direto no DOM (sem re-render do React).
 // Voo livre 360°: radar, marcadores nos inimigos visíveis e setas na borda para os que estão fora da tela.
+import { net } from '../net'
+import { CAST } from '../characters'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { game, CONFIG, WEAPONS, MOTHERSHIP_TYPES, ENEMY_TYPES } from '../gameState'
@@ -143,7 +145,32 @@ export default function Hud() {
             }
           }
         }
+        // Online (convidado): a barra vem pronta do líder
+        if (net.mirror) {
+          barName = net.hud.bar ? net.hud.bar[0] : ''
+          barHp = net.hud.bar ? net.hud.bar[1] : 0
+        }
         r.bossWrap.style.opacity = barName ? 1 : 0
+        // Online: placar da esquadrilha (piloto · escudo · abates)
+        if (r.squad) {
+          if (net.inGame) {
+            const rows = Object.values(net.players)
+              .filter((p) => p.char)
+              .map((p) => {
+                const me = p.id === net.selfId
+                const sh = me ? Math.round(game.shield) : net.ships[p.id] ? net.ships[p.id].shield : 0
+                const dead = me ? game.phase === 'dying' : net.ships[p.id] && net.ships[p.id].dead
+                const c = CAST[p.char]
+                return `<div class="sq-row${me ? ' me' : ''}${dead ? ' dead' : ''}" style="--c:${c.color}"><b>${c.name}</b><span>${dead ? 'ABATIDO' : (sh ?? 0) + '%'}</span><i>${net.kills[p.id] || 0}</i></div>`
+              })
+              .join('')
+            if (r.squad.__html !== rows) {
+              r.squad.innerHTML = rows
+              r.squad.__html = rows
+            }
+            r.squad.style.display = 'block'
+          } else r.squad.style.display = 'none'
+        }
         if (barName) {
           r.bossName.textContent = barName
           r.bossBar.style.transform = `scaleX(${barHp})`
@@ -351,6 +378,7 @@ export default function Hud() {
             <div className="meta-mark" />
           </div>
           <div className="meta-pops" ref={ref('pops')} />
+          <div className="net-squad" ref={ref('squad')} style={{ display: 'none' }} />
           <div className="boss" ref={ref('bossWrap')}>
             <div className="label boss-label" ref={ref('bossName')}>
               FORTALEZA KORRATH

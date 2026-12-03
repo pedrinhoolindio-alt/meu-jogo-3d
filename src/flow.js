@@ -13,6 +13,7 @@ import {
   playIntro,
 } from './audio'
 import { clearRadio, sayLine } from './radio'
+import { net, send, onNet, ranking } from './net'
 
 export function startGame() {
   initAudio()
@@ -88,6 +89,7 @@ export function startEntry() {
   game.stage = 'entry'
   game.entryT = 0
   game.arrived = false
+  if (net.inGame && net.isHost) send('flow', { f: 'entry' })
   game.wantsToFire = game.autoFire
   game.clearEnemyLasers()
   ui.set({ banner: { id: Date.now(), title: 'ENTRADA NA ATMOSFERA', sub: m.place.split('→').pop().trim(), alert: false } })
@@ -134,16 +136,77 @@ export function finishMission() {
   clearField()
   for (const ms of game.motherships || []) ms.active = false
   if (m.boss) return endRun('victory')
+  showDebrief(r)
+  if (net.inGame && net.isHost) send('flow', { f: 'debrief', r, k: net.kills })
+}
+
+function showDebrief(r) {
+  clearField()
+  for (const ms of game.motherships || []) ms.active = false
   game.phase = 'debrief'
   game.wantsToFire = false
   setEngine(false, false)
   clearRadio()
-  ui.set({ phase: 'debrief', debrief: r, banner: null })
+  ui.set({ phase: 'debrief', debrief: r, banner: null, ranking: net.online ? ranking() : null })
 }
 
 export function nextMission() {
   if (game.phase !== 'debrief') return
+  if (net.online) {
+    // Online: só o líder avança, e a missão já começa para todos
+    if (net.isHost) startOnlineMission(game.missionIndex + 1)
+    return
+  }
   openBriefing(game.missionIndex + 1)
+}
+
+// ---------------------------------------------------------------------------
+// MODO ONLINE: a missão começa direto (sem briefing) para todos da sala
+// ---------------------------------------------------------------------------
+export function startOnlineMission(index) {
+  net.inGame = true
+  net.mirror = !net.isHost
+  net.outEvents.length = 0
+  net.world = null
+  initAudio()
+  startMusic()
+  setMusicIntensity(1)
+  const keepScore = index > 0 && game.phase === 'debrief' ? { score: game.score, report: game.report } : null
+  resetGame()
+  if (keepScore) Object.assign(game, keepScore)
+  clearRadio()
+  ui.set({ runId: ui.get().runId + 1, result: null, debrief: null, stage: 'orbit', ranking: null })
+  openBriefing(index)
+  startMission()
+  if (net.isHost) send('flow', { f: 'start', mission: index })
+}
+
+// Convidados obedecem ao líder
+onNet('flow', (d) => {
+  if (net.isHost) return
+  if (d.f === 'start') startOnlineMission(d.mission)
+  else if (d.f === 'entry') {
+    if (game.stage === 'orbit') startEntry()
+  } else if (d.f === 'debrief') {
+    net.kills = d.k || net.kills
+    game.report.push(d.r)
+    showDebrief(d.r)
+  } else if (d.f === 'end') {
+    net.kills = d.k || net.kills
+    game.phase = d.kind
+    clearRadio()
+    ui.set({ phase: d.kind, result: d.result, ranking: ranking() })
+  } else if (d.f === 'lobby') backToLobby()
+})
+
+export function backToLobby() {
+  net.inGame = false
+  net.mirror = false
+  resetGame()
+  clearRadio()
+  setEngine(false, false)
+  game.phase = 'lobby'
+  ui.set({ phase: 'lobby', banner: null, runId: ui.get().runId + 1, stage: 'orbit', ranking: null })
 }
 
 // Modo foto 360°: congela a ação e libera a câmera para girar em volta da nave (tecla C)
@@ -213,24 +276,26 @@ export function endRun(kind) {
   const accuracy = game.stats.shots ? Math.round((game.stats.hits / game.stats.shots) * 100) : 0
   const report = [...game.report]
   const overall = report.length ? Math.round(report.reduce((s, r) => s + Math.min(r.pct, 200), 0) / report.length) : 0
-  ui.set({
-    phase: kind,
-    best,
-    result: {
-      score: game.score,
-      kills: game.kills,
-      maxCombo: game.maxCombo,
-      accuracy: Math.min(100, accuracy),
-      newRecord: game.score > prevBest,
-      report,
-      overall,
-      stars: report.reduce((s, r) => s + r.stars, 0),
-      maxStars: MISSIONS.length * 3,
-    },
-  })
+  const resultObj = {
+    score: game.score,
+    kills: game.kills,
+    maxCombo: game.maxCombo,
+    accuracy: Math.min(100, accuracy),
+    newRecord: game.score > prevBest,
+    report,
+    overall,
+    stars: report.reduce((s, r) => s + r.stars, 0),
+    maxStars: MISSIONS.length * 3,
+  }
+  ui.set({ phase: kind, best, result: resultObj, ranking: net.online ? ranking() : null })
+  if (net.inGame && net.isHost) send('flow', { f: 'end', kind, result: resultObj, k: net.kills })
 }
 
 export function toMenu() {
+  if (net.online) {
+    if (net.isHost && net.inGame) send('flow', { f: 'lobby' })
+    return backToLobby()
+  }
   resetGame()
   clearRadio()
   if (musicaJogo) {

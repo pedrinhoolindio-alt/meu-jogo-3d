@@ -9,6 +9,7 @@
 //  hunt     · para à frente e depois mergulha contra o jogador (Agulha, Enxame)
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { net, send } from './net'
 import * as THREE from 'three'
 import { game, ENEMY_TYPES, frameDt, rand, damp, segmentSphere, hitsShip, damagePlayer, addScore } from './gameState'
 import { EnemyModel } from './models'
@@ -92,8 +93,9 @@ export default function Enemies() {
 
   const pool = useMemo(
     () =>
-      Array.from({ length: MAX }, () => {
+      Array.from({ length: MAX }, (_, idx) => {
         const e = {
+          idx,
           active: false,
           type: 'fighter',
           pos: new THREE.Vector3(),
@@ -115,7 +117,23 @@ export default function Enemies() {
           bank: 0,
         }
         // Objeto de alvo (mira automática, mísseis, alas, radar) — reaproveitado
-        e.target = { pos: e.pos, vel: e.vel, r: 2, kind: 'enemy', ref: e, alive: true, hit: (d, o) => damage(e, d, o) }
+        e.target = {
+          pos: e.pos,
+          vel: e.vel,
+          r: 2,
+          kind: 'enemy',
+          ref: e,
+          alive: true,
+          // Online (convidado): o dano é aplicado pelo líder; aqui só o efeito do acerto
+          hit: (d, o) => {
+            if (!net.mirror) return damage(e, d, o)
+            if (!e.active) return
+            game.fx.sparks(e.pos, 'orange', 6)
+            sfx.hitEnemy()
+            if (o === 'player') game.stats.hits++
+            send('hit', { id: 'e' + e.idx, d })
+          },
+        }
         return e
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,6 +195,11 @@ export default function Enemies() {
       if (game.stage === 'orbit') game.mstats.orbitKills++
     }
     game.events.push({ type: 'kill' })
+    // Online (líder): conta o abate para quem deu o tiro final (net.credit = convidado que acertou)
+    if (net.online && (owner === 'player' || owner === 'drone')) {
+      const who = net.credit || net.selfId
+      net.kills[who] = (net.kills[who] || 0) + 1
+    }
     if (owner === 'player' || owner === 'drone') addScore(T.score, 'player')
     else if (owner === 'wing') {
       addScore(T.score, 'wing')
@@ -271,6 +294,45 @@ export default function Enemies() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool])
 
+  // ---- Espelho (convidado online) ----
+  // Linha do retrato: [i, tipo, px,py,pz, dx,dy,dz, vx,vy,vz, hp, estado, t, carga, lx,ly,lz]
+  const rowCache = useRef({ at: -1, rows: [] })
+  function enemyRows() {
+    const c = rowCache.current
+    if (c.at !== net.worldT) {
+      c.at = net.worldT
+      c.rows = new Array(MAX)
+      for (const r of (net.world && net.world.en) || []) c.rows[r[0]] = r
+    }
+    return c.rows
+  }
+  function applyRow(e, r, s, dt) {
+    if (!r) {
+      e.active = false
+      return
+    }
+    // Posição = posição do retrato + velocidade × (tempo desde o retrato)  → movimento contínuo
+    const age = Math.min(0.3, performance.now() / 1000 - net.worldT)
+    tmp.set(r[2] + r[8] * age, r[3] + r[9] * age, r[4] + r[10] * age)
+    if (!e.active || e.type !== r[1] || e.pos.distanceToSquared(tmp) > 400) e.pos.copy(tmp)
+    else e.pos.lerp(tmp, damp(14, dt))
+    if (!e.active || e.type !== r[1]) {
+      e.type = r[1]
+      e.bank = 0
+      if (s.type !== r[1]) s.setType(r[1])
+      e.target.r = ENEMY_TYPES[r[1]].radius
+    }
+    e.active = true
+    prevDir.copy(e.dir)
+    e.dir.set(r[5], r[6], r[7]).normalize()
+    e.vel.set(r[8], r[9], r[10])
+    e.hp = r[11]
+    e.state = r[12]
+    e.t = r[13]
+    e.charge = r[14]
+    if (r[14] > 0) e.lock.set(r[15], r[16], r[17])
+  }
+
   useFrame((_, delta) => {
     const dt = frameDt(delta)
     if (!dt) return
@@ -278,6 +340,9 @@ export default function Enemies() {
     // Intervalo entre tiros: 50% mais calmo no começo, um pouco mais agressivo a cada missão
     const aggression = 1.5 - Math.min(game.missionIndex, 5) * 0.05
     const surface = game.stage === 'surface'
+    // Online (convidado): os inimigos são copiados do retrato do mundo enviado pelo líder
+    const mirror = net.mirror
+    const rows = mirror ? enemyRows() : null
 
     for (let i = 0; i < MAX; i++) {
       const e = pool[i]
@@ -285,12 +350,14 @@ export default function Enemies() {
       if (!s) continue
       const g = s.group.current
       const beam = s.beam.current
+      if (mirror) applyRow(e, rows[i], s, dt)
       if (!e.active) {
         if (g) g.visible = false
         if (beam) beam.visible = false
         continue
       }
       const T = ENEMY_TYPES[e.type]
+      if (!mirror) {
       e.t += dt
       e.stateT += dt
       prevDir.copy(e.dir)
@@ -378,7 +445,7 @@ export default function Enemies() {
 
       // ================ Colisões ================
       for (const l of game.playerLasers) {
-        if (!l.active || l.lastHit === e) continue
+        if (!l.active || l.ghost || l.lastHit === e) continue
         if (segmentSphere(l.prev, l.pos, e.pos, T.radius)) {
           // Hiper-laser atravessa até 2 inimigos
           if (l.pierce > 0) {
@@ -402,6 +469,10 @@ export default function Enemies() {
         if (beam) beam.visible = false
         continue
       }
+
+      } // fim da lógica (só o líder ou o jogo solo executam)
+      // Convidado: trombar num inimigo também machuca a própria nave
+      else if (playing && hitsShip(e.pos, T.radius * 0.6)) damagePlayer(15, 'ram')
 
       // ================ Visual ================
       if (!g) continue

@@ -1,6 +1,7 @@
 // src/Pickups.jsx
 // Power-ups: escudo (azul), arma (dourado), bomba (vermelho), mísseis (laranja), drone (ciano)
 // e cápsulas de meta (verde).
+import { net, send } from './net'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -144,6 +145,12 @@ export default function Pickups() {
     p.active = false
     sfx.pickup()
     game.fx.sparks(p.pos, { shield: 'blue', weapon: 'orange', goal: 'green', missile: 'orange', drone: 'blue' }[p.type] || 'bomb', 20)
+    if (p.type === 'goal' && net.mirror) {
+      // Online (convidado): a cápsula conta para a meta no líder
+      send('tok', {})
+      game.events.push({ type: 'token' })
+      return
+    }
     if (p.type === 'goal') {
       // Conta para a meta da missão
       if (game.mstats) game.mstats.tokens++

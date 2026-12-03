@@ -8,6 +8,7 @@ import { game, CONFIG, BOUNDS, damp, bestTarget } from './gameState'
 import { M, Ship } from './models'
 import Cockpit from './Cockpit'
 import Ribbon from './Ribbon'
+import { net, PILOT_SHIP } from './net'
 import { sfx, setEngine } from './audio'
 import { arriveSurface, finishEntry } from './flow'
 
@@ -84,6 +85,8 @@ export default function Player() {
     game.camera = state.camera
     if (game.phase === 'paused') return
     const s = ship.current
+    game.shipObj = s // (online: a orientação da nave é enviada aos outros jogadores)
+    game.bankObj = bank.current
     const cam = state.camera
     // Câmera 360° (hangar e modo foto): a OrbitControls controla a câmera; a nave fica parada
     if (game.phase === 'hangar' || game.phase === 'photo') {
@@ -115,7 +118,7 @@ export default function Player() {
     const playing = game.phase === 'playing'
     const entering = playing && game.stage === 'entry'
 
-    if (game.phase === 'title') {
+    if (game.phase === 'title' || game.phase === 'lobby') {
       // Na tela de título a nave só "flutua" sobre a Terra
       const t = state.clock.elapsedTime
       s.position.set(Math.sin(t * 0.5) * 1.2, Math.sin(t * 0.8) * 0.5 - 0.5, 0)
@@ -190,10 +193,12 @@ export default function Player() {
       // ======================= 2) TRILHO =======================
       // O trilho anda para −Z: trilho.z −= velocidade · dt  (turbo = mais rápido)
       const entryBoost = entering && game.entryT < 3.6 ? 130 : 0
-      const targetSpeed = playing ? entryBoost || (game.boosting ? CONFIG.boostSpeed : CONFIG.flySpeed) : 0
+      const flying = playing || (net.inGame && game.phase === 'dying') // online: a esquadrilha não para se você cair
+      const targetSpeed = flying ? entryBoost || (game.boosting ? CONFIG.boostSpeed : CONFIG.flySpeed) : 0
       game.speed = lerp(game.speed, targetSpeed, damp(entering ? 1.2 : 2.5, dt))
       game.railVel.set(0, 0, -game.speed)
-      game.rail.addScaledVector(game.railVel, dt)
+      // Online (convidado): o trilho vem do líder (NetSync); só na cinemática de entrada cada um anda sozinho
+      if (!net.mirror || entering) game.rail.addScaledVector(game.railVel, dt)
 
       // ======================= 3) ROTAÇÃO =======================
       // Arfagem e guinada leves na direção do movimento (a mira continua à frente)
@@ -398,7 +403,7 @@ export default function Player() {
       <group ref={ship}>
         <group ref={bank}>
           {/* Nave HD (modelo 3D gerado da arte do Pedro); nariz para −Z */}
-          <Ship kind="player" scale={0.55} flipped flames={flames} />
+          <Ship kind={(net.online && PILOT_SHIP[net.me.char]) || "player"} scale={0.55} flipped flames={flames} />
           {/* Rastros de vapor nas pontas das asas */}
           <Ribbon offset={[-2.1, -0.1, 0.9]} width={0.07} />
           <Ribbon offset={[2.1, -0.1, 0.9]} width={0.07} />

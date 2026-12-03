@@ -2047,3 +2047,150 @@ kbd {
     height: 72px;
   }
 }
+
+/* ---------------- Modo online ---------------- */
+.net-tag {
+  font: 700 11px/1 'Rajdhani', 'Segoe UI', sans-serif;
+  letter-spacing: 0.12em;
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(5, 12, 24, 0.65);
+  border-bottom: 2px solid var(--c);
+  white-space: nowrap;
+  text-shadow: 0 0 4px #000;
+}
+.net-squad {
+  position: fixed;
+  left: 16px;
+  top: 92px;
+  z-index: 6;
+  min-width: 170px;
+  pointer-events: none;
+  font: 600 12px/1.2 'Rajdhani', 'Segoe UI', sans-serif;
+}
+.net-squad .sq-row {
+  display: grid;
+  grid-template-columns: 1fr 52px 26px;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 8px;
+  margin-bottom: 3px;
+  background: rgba(5, 12, 24, 0.55);
+  border-left: 3px solid var(--c);
+  color: #dfe9f5;
+}
+.net-squad .sq-row.me {
+  background: rgba(20, 40, 70, 0.7);
+}
+.net-squad .sq-row.dead {
+  opacity: 0.55;
+}
+.net-squad .sq-row span {
+  text-align: right;
+  color: #8fd3ff;
+}
+.net-squad .sq-row i {
+  font-style: normal;
+  text-align: right;
+  color: #ffcf5a;
+}
+@media (max-width: 700px) {
+  .net-squad {
+    top: 70px;
+    min-width: 130px;
+    font-size: 10px;
+  }
+}
+
+.lobby-screen .lobby-card {
+  width: min(760px, 94vw);
+  margin: 0 auto;
+  padding: 22px 24px;
+  background: rgba(6, 14, 28, 0.82);
+  border: 1px solid rgba(120, 190, 255, 0.25);
+  border-radius: 10px;
+}
+.lobby-screen h2 {
+  margin: 0 0 6px;
+  letter-spacing: 0.2em;
+}
+.lobby-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+}
+.lobby-code {
+  font: 800 38px/1 'Rajdhani', 'Segoe UI', sans-serif;
+  letter-spacing: 0.25em;
+  color: #ffcf5a;
+}
+.lobby-input {
+  font: 700 22px/1 'Rajdhani', 'Segoe UI', sans-serif;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  width: 170px;
+  text-align: center;
+  padding: 10px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  border: 1px solid rgba(120, 190, 255, 0.4);
+  border-radius: 6px;
+}
+.lobby-status {
+  color: #8fd3ff;
+  font-size: 14px;
+  min-height: 18px;
+}
+.pilot-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+@media (max-width: 700px) {
+  .pilot-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.pilot-pick {
+  position: relative;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+  color: #dfe9f5;
+  font: 700 13px/1.2 'Rajdhani', 'Segoe UI', sans-serif;
+}
+.pilot-pick.mine {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+}
+.pilot-pick.taken {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pilot-pick .who {
+  display: block;
+  font-size: 11px;
+  color: #ffcf5a;
+  min-height: 13px;
+}
+.lobby-players {
+  font-size: 14px;
+  color: #c9d6e6;
+}
+.net-ranking {
+  margin: 12px auto;
+  width: min(420px, 90vw);
+  border-collapse: collapse;
+}
+.net-ranking td {
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}

@@ -18,6 +18,7 @@ export const LASER_COLORS = {
   plasma: new THREE.Color(3, 0.7, 2.8),
   wing: new THREE.Color(0.4, 2.2, 3.4),
   hyper: new THREE.Color(3.4, 3.2, 1.2),
+  ghost: new THREE.Color(0.5, 3, 1.2),
 }
 
 export default function Lasers() {
@@ -70,6 +71,7 @@ export default function Lasers() {
         l.speed = opts.speed ?? CONFIG.laserSpeed
         l.pierce = opts.pierce ?? 0
         l.lastHit = null
+        l.ghost = owner === 'ghost' // tiro de outro jogador (online): só visual, não causa dano aqui
         l.active = true
         mesh.current.setColorAt(i, opts.color || LASER_COLORS[owner] || LASER_COLORS.player)
         mesh.current.instanceColor.needsUpdate = true

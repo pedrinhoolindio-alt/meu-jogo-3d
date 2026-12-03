@@ -6,6 +6,7 @@
 // Tudo em coordenadas RELATIVAS ao trilho (ele "voa junto" à frente da esquadrilha).
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { net, netReg } from './net'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
 import { photoUrl } from './assets'
@@ -216,10 +217,21 @@ export default function EmperorHead() {
     }
   }, [em])
 
+  // Online: o líder transmite o Imperador; os convidados copiam
+  useEffect(() => {
+    netReg('emp', group.current, { extra: { get: () => Math.round(uniforms.fade.value * 100) / 100, set: (v) => (uniforms.fade.value = v) } })
+    netReg('empF', face.current)
+    netReg('empS', shield.current, { full: false })
+    handRefs.forEach((r, i) => netReg('empH' + i, r.current))
+    return () => ['emp', 'empF', 'empS', 'empH0', 'empH1'].forEach((k) => netReg(k, null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useFrame((state, delta) => {
     const g = group.current
-    g.visible = em.active
     uniforms.time.value = state.clock.elapsedTime
+    if (net.mirror) return // convidado: o NetSync copia
+    g.visible = em.active
     const dt = frameDt(delta)
     if (!em.active || !dt) return
     em.t += dt
@@ -364,7 +376,7 @@ export default function EmperorHead() {
     // ---------------- Lasers do jogador ----------------
     if (fighting) {
       for (const l of game.playerLasers) {
-        if (!l.active) continue
+        if (!l.active || l.ghost) continue
         let hit = false
         for (const h of em.hands) {
           if (h.alive && segmentSphere(l.prev, l.pos, h.pos, 4.5)) {

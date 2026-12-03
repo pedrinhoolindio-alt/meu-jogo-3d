@@ -34,7 +34,9 @@ const listeners = new Set()
 
 export const ui = {
   get: () => state,
+  onBanner: null, // (online) o líder repassa as faixas de anúncio aos convidados
   set(patch) {
+    if (patch.banner && ui.onBanner) ui.onBanner(patch.banner)
     state = { ...state, ...patch }
     listeners.forEach((l) => l())
   },

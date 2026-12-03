@@ -2,6 +2,7 @@
 // Estado global MUTÁVEL do jogo (fora do React de propósito).
 // Atualizar isto a 60fps via useState causaria re-render a cada frame;
 // com objetos mutáveis, o useFrame lê/escreve direto, sem custo de render.
+import { net } from './net'
 import * as THREE from 'three'
 import { sfx } from './audio'
 
@@ -418,6 +419,11 @@ const _targets = []
 export function collectTargets() {
   _targets.length = 0
   for (const e of game.enemies) if (e.active) _targets.push(e.target)
+  // Online (convidado): naves-mãe, chefes e Imperador chegam como "alvos-procuração" do líder
+  if (net.mirror) {
+    for (const t of net.proxies || []) if (t.alive) _targets.push(t)
+    return _targets
+  }
   for (const m of game.motherships) if (m.active && m.state === 'fight') for (const t of m.targets) if (t.alive) _targets.push(t)
   const b = game.boss
   if (b && b.active && b.state === 'fight') for (const t of b.targets) if (t.alive) _targets.push(t)

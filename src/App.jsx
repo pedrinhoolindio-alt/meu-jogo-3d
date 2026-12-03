@@ -23,6 +23,8 @@ import Director from './Director'
 import Effects from './Effects'
 import { preloadPilot } from './SoldierPilot'
 import TargetCam from './TargetCam'
+import NetSync from './NetSync'
+import { net } from './net'
 import Hud from './ui/Hud'
 import Radio from './ui/Radio'
 import Screens from './ui/Screens'
@@ -61,7 +63,7 @@ function useInput() {
       if (e.code === 'KeyP' || e.code === 'Escape') togglePause()
       if (e.code === 'KeyM') ui.set({ muted: toggleMute() })
       const phase = ui.get().phase
-      if (e.code === 'Enter' && (phase === 'title' || phase === 'gameover' || phase === 'victory')) startGame()
+      if (e.code === 'Enter' && !net.online && (phase === 'title' || phase === 'gameover' || phase === 'victory')) startGame()
     }
     const onKeyUp = (e) => {
       game.keys[e.code] = false
@@ -211,7 +213,8 @@ function World() {
   return (
     <>
       <Player />
-      <Wingmen />
+      {/* Online: os alas de IA dão lugar aos amigos de verdade */}
+      {!net.inGame && <Wingmen />}
       <Lasers />
       <Missiles />
       <EnemyLasers />
@@ -223,6 +226,7 @@ function World() {
       <Boss />
       <Explosions />
       <Director />
+      {net.inGame && <NetSync />}
     </>
   )
 }

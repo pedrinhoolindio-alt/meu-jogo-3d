@@ -2,10 +2,13 @@
 // Telas: título, briefing da missão, relatório da missão, pausa e relatório anual (fim de jogo).
 import { useEffect, useState } from 'react'
 import { useUI } from '../store'
-import { startGame, togglePause, toMenu, startMission, nextMission, openHangar, closeHangar, togglePhoto } from '../flow'
+import { startGame, togglePause, toMenu, startMission, nextMission, openHangar, closeHangar, togglePhoto, startOnlineMission } from '../flow'
+import { net, openRoom, leaveRoom, pickPilot, shareLink, PILOTS, ranking } from '../net'
+import { ui } from '../store'
+import { initAudio } from '../audio'
 import { getQuality, setQuality } from '../assets'
 import { LOCATIONS } from '../Space'
-import { MISSIONS, MOTHERSHIP_TYPES } from '../gameState'
+import { MISSIONS, MOTHERSHIP_TYPES, game } from '../gameState'
 import { CAST } from '../characters'
 import { playIntro } from '../audio'
 import Portrait from './Portrait'
@@ -99,8 +102,18 @@ function Photo() {
   )
 }
 
+function openLobby() {
+  initAudio()
+  game.phase = 'lobby'
+  ui.set({ phase: 'lobby' })
+}
+
 function Title() {
   const best = useUI((s) => s.best)
+  // Chegou pelo link de uma sala (?sala=CÓDIGO): vai direto para a sala
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('sala')) openLobby()
+  }, [])
 
   useEffect(() => {
     playIntro()
@@ -144,6 +157,9 @@ function Title() {
       <div className="title-actions">
         <button id="botao-start" className="btn primary" onClick={startGame}>
           INICIAR CAMPANHA
+        </button>
+        <button className="btn online" onClick={openLobby}>
+          🌐 JOGAR ONLINE
         </button>
         <button className="btn" onClick={openHangar}>
           VER NAVE 360°
@@ -273,9 +289,169 @@ function Debrief() {
             <p>{comment}</p>
           </div>
         </div>
-        <button className="btn primary" onClick={nextMission}>
-          PRÓXIMA MISSÃO
-        </button>
+        <NetRanking />
+        {!net.online || net.isHost ? (
+          <button className="btn primary" onClick={nextMission}>
+            PRÓXIMA MISSÃO {net.online ? '(PARA TODOS)' : ''}
+          </button>
+        ) : (
+          <div className="lobby-status">Aguardando o líder da sala começar a próxima missão…</div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Ranking da sala (quem derrubou mais)
+function NetRanking() {
+  useUI((s) => s.ranking)
+  if (!net.online) return null
+  const list = ranking()
+  if (!list.length) return null
+  return (
+    <table className="net-ranking">
+      <tbody>
+        {list.map((p, i) => (
+          <tr key={p.id} style={{ color: CAST[p.char].color }}>
+            <td>{i + 1}º</td>
+            <td>
+              <b>{CAST[p.char].name}</b> {p.id === net.selfId ? '(você)' : ''}
+            </td>
+            <td style={{ textAlign: 'right' }}>{p.kills} abates</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// SALA ONLINE: criar/entrar, escolher piloto, líder começa a missão
+// ---------------------------------------------------------------------------
+function Lobby() {
+  const lobby = useUI((s) => s.netLobby)
+  const [code, setCode] = useState(() => (new URLSearchParams(location.search).get('sala') || '').toUpperCase())
+  const [mission, setMission] = useState(0)
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  // Entrou pelo link (?sala=CÓDIGO): já conecta
+  useEffect(() => {
+    const c = new URLSearchParams(location.search).get('sala')
+    if (c && !net.online) {
+      setBusy(true)
+      openRoom({ create: false, code: c }).finally(() => setBusy(false))
+    }
+  }, [])
+
+  const inRoom = net.online && lobby
+  const players = inRoom ? Object.values(lobby.players) : []
+  const takenBy = {}
+  for (const p of players) if (p.char) takenBy[p.char] = p.id
+  const ready = players.filter((p) => p.char)
+
+  const create = async () => {
+    setBusy(true)
+    await openRoom({ create: true })
+    setBusy(false)
+    const saved = localStorage.getItem('fenix-pilot')
+    pickPilot(saved && PILOTS.includes(saved) ? saved : 'pedro')
+  }
+  const join = async () => {
+    if (code.trim().length < 4) return
+    setBusy(true)
+    await openRoom({ create: false, code: code.trim() })
+    setBusy(false)
+  }
+  const copy = async () => {
+    const link = shareLink()
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      prompt('Copie o link da sala:', link)
+    }
+  }
+  const back = async () => {
+    await leaveRoom()
+    game.phase = 'title'
+    ui.set({ phase: 'title' })
+  }
+
+  return (
+    <div className="screen lobby-screen" onMouseDown={stop}>
+      <div className="lobby-card">
+        <h2>🌐 JOGAR ONLINE</h2>
+        <div className="lobby-status">{busy ? 'Conectando…' : net.status}</div>
+
+        {!inRoom && (
+          <>
+            <p>Crie uma sala e mande o link para os amigos, ou digite o código da sala de alguém.</p>
+            <div className="lobby-row">
+              <button className="btn primary" onClick={create} disabled={busy}>
+                CRIAR SALA
+              </button>
+            </div>
+            <div className="lobby-row">
+              <input className="lobby-input" maxLength={5} placeholder="CÓDIGO" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === 'Enter' && join()} />
+              <button className="btn" onClick={join} disabled={busy}>
+                ENTRAR NA SALA
+              </button>
+            </div>
+          </>
+        )}
+
+        {inRoom && (
+          <>
+            <div className="lobby-row">
+              <span>SALA</span>
+              <span className="lobby-code">{net.code}</span>
+              <button className="btn" onClick={copy}>
+                {copied ? 'LINK COPIADO ✔' : 'COPIAR LINK PARA OS AMIGOS'}
+              </button>
+            </div>
+            <div>Escolha o seu piloto:</div>
+            <div className="pilot-grid">
+              {PILOTS.map((id) => {
+                const owner = takenBy[id]
+                const mine = owner === net.selfId
+                const taken = owner && !mine
+                return (
+                  <div key={id} className={`pilot-pick ${mine ? 'mine' : ''} ${taken ? 'taken' : ''}`} style={{ '--accent': CAST[id].color }} onClick={() => !taken && pickPilot(id)}>
+                    <Portrait who={id} />
+                    {CAST[id].name}
+                    <span className="who">{mine ? 'VOCÊ' : taken ? 'OCUPADO' : ''}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="lobby-players">
+              Na sala: {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} · prontos: {ready.map((p) => CAST[p.char].name).join(', ') || '—'}
+            </div>
+            {net.isHost ? (
+              <div className="lobby-row">
+                <select className="lobby-input" style={{ width: 'auto', letterSpacing: 0, fontSize: 15 }} value={mission} onChange={(e) => setMission(Number(e.target.value))}>
+                  {MISSIONS.map((m, i) => (
+                    <option key={i} value={i}>
+                      Missão {i + 1} · {m.title}
+                    </option>
+                  ))}
+                </select>
+                <button className="btn primary" disabled={!net.me.char} onClick={() => startOnlineMission(mission)}>
+                  COMEÇAR MISSÃO ({ready.length})
+                </button>
+              </div>
+            ) : (
+              <div className="lobby-status">{net.me.char ? 'Pronto! Aguardando o líder começar a missão…' : 'Escolha um piloto livre.'}</div>
+            )}
+          </>
+        )}
+        <div className="lobby-row">
+          <button className="btn" onClick={back}>
+            {inRoom ? 'SAIR DA SALA' : 'VOLTAR'}
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -289,7 +465,7 @@ function Pause() {
         CONTINUAR
       </button>
       <button className="btn" onClick={toMenu}>
-        ABANDONAR CAMPANHA
+        {net.online ? "VOLTAR À SALA" : "ABANDONAR CAMPANHA"}
       </button>
       <Controls />
     </div>
@@ -363,12 +539,15 @@ function Result({ kind }) {
         </div>
       </div>
 
+      <NetRanking />
       {result.newRecord ? <div className="record">★ NOVO RECORDE ★</div> : <div className="best">RECORDE: {best.toLocaleString('pt-BR')}</div>}
-      <button className="btn primary" onClick={startGame}>
-        {win ? 'JOGAR NOVAMENTE' : 'TENTAR NOVAMENTE'}
-      </button>
+      {!net.online && (
+        <button className="btn primary" onClick={startGame}>
+          {win ? 'JOGAR NOVAMENTE' : 'TENTAR NOVAMENTE'}
+        </button>
+      )}
       <button className="btn" onClick={toMenu}>
-        MENU PRINCIPAL
+        {net.online ? "VOLTAR À SALA" : "MENU PRINCIPAL"}
       </button>
     </div>
   )
@@ -377,6 +556,7 @@ function Result({ kind }) {
 export default function Screens() {
   const phase = useUI((s) => s.phase)
   if (phase === 'title') return <Title />
+  if (phase === 'lobby') return <Lobby />
   if (phase === 'hangar') return <Hangar />
   if (phase === 'photo') return <Photo />
   if (phase === 'briefing') return <Briefing />

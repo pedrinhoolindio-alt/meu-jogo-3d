@@ -5,6 +5,17 @@ Feito com React + Vite + Three.js + React Three Fiber + Drei + Postprocessing.
 
 **Jogar online:** https://esquadrao-fenix.vercel.app (publicado automaticamente pela Vercel a cada atualização do GitHub)
 
+## Jogar online (cooperativo, até 6 pessoas)
+
+1. Na tela inicial, clique em **🌐 JOGAR ONLINE → CRIAR SALA**.
+2. Clique em **COPIAR LINK PARA OS AMIGOS** e mande o link (ou só o código de 5 letras).
+3. Cada amigo abre o link e **escolhe um piloto livre** (Pedro, Janiele, Jonas, Roberta, Ivone ou Alan).
+4. O líder (quem criou a sala) escolhe a missão e clica em **COMEÇAR MISSÃO**.
+
+Todos voam juntos contra os mesmos inimigos; quem é abatido volta em 4 s; no fim aparece o ranking de abates.
+Sem servidor: os navegadores se conectam direto (WebRTC via Trystero/Nostr). O líder "comanda" a missão
+(`src/net.js` e `src/NetSync.jsx`). Para testar em abas do mesmo navegador, adicione `?nettest=1` ao endereço.
+
 ## Rodar localmente
 
 ```bash

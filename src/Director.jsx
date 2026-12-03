@@ -11,6 +11,7 @@ import { LINES } from './characters'
 import { ui } from './store'
 import { sfx } from './audio'
 import { endRun, finishMission, startEntry } from './flow'
+import { net } from './net'
 
 const base = new THREE.Vector3()
 const off = new THREE.Vector3()
@@ -238,10 +239,22 @@ export default function Director() {
 
     if (game.phase === 'dying') {
       game.deathTimer += dt
+      if (net.inGame) {
+        // Online: ninguém perde a partida sozinho — a nave volta depois de alguns segundos
+        if (game.deathTimer > 4) {
+          game.phase = 'playing'
+          game.shield = 70
+          game.invuln = 3
+          ui.set({ phase: 'playing', banner: { id: Date.now(), title: 'DE VOLTA À BATALHA', sub: 'Escudo reparado: 70%', alert: false } })
+        }
+        return
+      }
       if (game.deathTimer > 2.6) endRun('gameover')
       return
     }
     if (game.phase !== 'playing') return
+    // Online (convidado): quem comanda a missão (inimigos, prazo, rádio, chefes) é o líder
+    if (net.mirror) return
 
     const m = MISSIONS[game.missionIndex]
     // Nova missão: zera os gatilhos dela
@@ -430,6 +443,7 @@ export default function Director() {
     game.wingJam = Math.max(0, (game.wingJam || 0) - dt)
     game.boostLock = Math.max(0, (game.boostLock || 0) - dt)
     st.powerT = (st.powerT ?? rand(22, 28)) - dt
+    if (net.online) st.powerT = 999 // online: os poderes do Imperador ficam desligados (afetariam só o líder)
     if (st.pendingPower) {
       st.pendingT -= dt
       if (st.pendingT <= 0) {
