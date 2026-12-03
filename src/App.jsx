@@ -21,6 +21,7 @@ import Boss from './Boss'
 import Explosions from './Explosions'
 import Director from './Director'
 import Effects from './Effects'
+import { preloadPilot } from './SoldierPilot'
 import TargetCam from './TargetCam'
 import Hud from './ui/Hud'
 import Radio from './ui/Radio'
@@ -279,6 +280,7 @@ export default function App() {
     resolveAssetBase().then((b) => {
       setSoundBase(b)
       preloadShips()
+      preloadPilot()
       setReady(true)
     })
   }, [])

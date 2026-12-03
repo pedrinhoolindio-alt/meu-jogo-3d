@@ -79,3 +79,8 @@ export function setQuality(q) {
     /* ignora */
   }
 }
+
+// Piloto 3D (personagem "Soldier" com esqueleto e animação, dos exemplos oficiais do three.js).
+// Carregado direto do repositório do three.js pela CDN (não é copiado para os nossos repositórios).
+export const pilotModelUrl = () =>
+  base === LOCAL ? LOCAL + 'pilots/Soldier.glb' : 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Soldier.glb'

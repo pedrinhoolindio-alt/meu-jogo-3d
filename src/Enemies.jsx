@@ -26,7 +26,7 @@ export const PILOTED = {
 // Cabeça do piloto no espaço local do grupo do inimigo (nariz para +Z): usada pela câmera de alvo
 export function pilotHead(type, out) {
   const P = PILOTED[type]
-  return out.set(0, 0.606, 0.424).multiplyScalar(P.s)
+  return out.set(0, 0.56, 0.424).multiplyScalar(P.s)
 }
 import { sfx } from './audio'
 

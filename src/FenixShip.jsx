@@ -3,11 +3,12 @@
 // fuselagem torneada, asas com chanfro, canhões nas pontas, motores com bocal, cabine de vidro
 // e um PILOTO de verdade lá dentro (capacete, viseira, macacão, mãos no manche e painel aceso).
 // Nariz para −Z (mesma convenção da nave do jogador).
-import { useMemo, useRef } from 'react'
+import { Suspense, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game } from './gameState'
 import Ribbon from './Ribbon'
+import SoldierPilot from './SoldierPilot'
 
 // ---------------------------------------------------------------------------
 // Texturas geradas em canvas (cacheadas): placas do casco, rebites e sujeira
@@ -348,7 +349,7 @@ function materials(stripe, hostile, tint) {
       metalness: 0.2,
       roughness: 0.04,
       transparent: true,
-      opacity: hostile ? 0.28 : 0.22,
+      opacity: hostile ? 0.14 : 0.18,
       clearcoat: 1,
       clearcoatRoughness: 0.02,
       envMapIntensity: 2.4,
@@ -473,8 +474,8 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
       {/* ---------------- Cabine ---------------- */}
       <group position={[0, 0.2, -0.55]} scale={1.4}>
         <group ref={detail} userData={{ fenixDetail: true }}>
-        {/* Abertura escura da cabine (fundo) */}
-        <mesh position={[0, 0.05, 0.05]} scale={[0.36, 0.12, 0.9]}>
+        {/* Abertura escura da cabine (fundo, abaixo do piloto) */}
+        <mesh position={[0, -0.04, 0.05]} scale={[0.34, 0.08, 0.85]}>
           <sphereGeometry args={[1, 24, 12]} />
           <meshStandardMaterial color="#101317" roughness={0.9} />
         </mesh>
@@ -489,7 +490,10 @@ export default function FenixShip({ stripe = '#2f8cff', name = 'FÊNIX 1', suit 
         </mesh>
         {/* Piloto */}
         <group position={[0, 0.02, 0.05]}>
-          <Pilot suit={suit} helmet={helmet} stripe={stripe} headRef={head} hostile={hostile} />
+          {/* Piloto realista (modelo 3D animado); o boneco simples só aparece enquanto o modelo carrega */}
+          <Suspense fallback={<Pilot suit={suit} helmet={helmet} stripe={stripe} headRef={head} hostile={hostile} />}>
+            <SoldierPilot hostile={hostile} />
+          </Suspense>
         </group>
         </group>
         {/* Vidro da cabine + moldura */}
