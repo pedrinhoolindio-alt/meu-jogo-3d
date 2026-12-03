@@ -26,6 +26,8 @@ const tmp2 = new THREE.Vector3()
 const desired = new THREE.Vector3()
 const lookM = new THREE.Matrix4()
 const qEuler = new THREE.Euler()
+const aimDir = new THREE.Vector3()
+const AIM_Z = 110 // distância à frente (no eixo do trilho) onde fica o plano da mira
 const camRel = new THREE.Vector3(0, 3.1, 12.5) // câmera relativa ao trilho (on-rails)
 const Z = new THREE.Vector3(0, 0, 1)
 const qRoll = new THREE.Quaternion()
@@ -188,7 +190,13 @@ export default function Player() {
       // Arfagem e guinada leves na direção do movimento (a mira continua à frente)
       const q = s.quaternion
       if (!entering) {
-        qEuler.set(turn.current.y * 0.22, -turn.current.x * 0.18, 0, 'YXZ')
+        // O nariz aponta para a mira (guinada = atan2(−dx, −dz), arfagem = atan2(dy, distância horizontal))
+        const dx = game.aim.x - s.position.x
+        const dy = game.aim.y - s.position.y
+        const dz = game.aim.z - s.position.z
+        const yaw = clamp(Math.atan2(-dx, -dz), -0.6, 0.6)
+        const pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.45, 0.45)
+        qEuler.set(pitch + turn.current.y * 0.08, yaw - turn.current.x * 0.06, 0, 'YXZ')
         qTmp.setFromEuler(qEuler)
         q.slerp(qTmp, damp(8, dt))
       } else {
@@ -257,15 +265,26 @@ export default function Player() {
     game.shipFwd.set(0, 0, -1).applyQuaternion(s.quaternion)
     game.shipUp.set(0, 1, 0).applyQuaternion(s.quaternion)
 
-    // ======================= 5) MIRA =======================
-    // Ponto de convergência à frente do nariz: aim = posição + frente · distância
-    game.aim.copy(game.shipPos).addScaledVector(game.shipFwd, CONFIG.aimDistance)
+    // ======================= 5) MIRA LIVRE =======================
+    // A mira não fica presa ao nariz: dá para atirar em naves no canto da tela.
+    //  - Mouse: a mira vai exatamente onde está o ponteiro. Raio da câmera pelo ponteiro:
+    //      dir = desprojetar(mouse) − câmera ;  ponto = câmera + dir · t, com t tal que z = trilho.z − 110
+    //  - Teclado / joystick: a mira acompanha a nave, ampliada (deslocamento × 3,5)
+    if (game.mouseActive) {
+      aimDir.set(game.mouse.x, game.mouse.y, 0.5).unproject(cam).sub(cam.position).normalize()
+      const t = aimDir.z < -0.05 ? (game.rail.z - AIM_Z - cam.position.z) / aimDir.z : 120
+      game.aim.copy(cam.position).addScaledVector(aimDir, t)
+    } else {
+      game.aim.set(game.offset.x * 3.5, game.offset.y * 3, -AIM_Z).add(game.rail)
+    }
     crosshair.current.position.copy(game.aim)
-    // Mira automática leve: inimigo num cone de ~6° recebe o tiro com "lead" (previsão):
+    // Direção nave → mira (o nariz e os canhões apontam para ela)
+    aimDir.subVectors(game.aim, game.shipPos).normalize()
+    // Mira automática: inimigo num cone de ~13° em volta da mira recebe o tiro com "lead" (previsão):
     //   ponto = alvo + velocidade_do_alvo · (distância / velocidade_do_laser)
     game.assist = null
     if (playing && !entering) {
-      const t = bestTarget(game.shipPos, game.shipFwd, Math.cos(CONFIG.assistAngle), CONFIG.assistRange)
+      const t = bestTarget(game.shipPos, aimDir, Math.cos(CONFIG.assistAngle), CONFIG.assistRange)
       if (t) {
         game.assist = t
         const time = t.pos.distanceTo(game.shipPos) / CONFIG.laserSpeed

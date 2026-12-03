@@ -20,7 +20,7 @@ export function say(who, text, { priority = 1, key, cooldown = 0 } = {}) {
     if (!q.includes(text)) {
       if (priority >= 3) q.unshift(text) // falas importantes (poderes, chefes) passam na frente
       else q.push(text)
-      if (q.length > 3) q.length = 3
+      if (q.length > 2) q.length = 2
     }
     return
   }

@@ -7,7 +7,6 @@
 // Não pode ser destruída, mas se o jogador acertar 12 tiros ela foge antes da hora (+1.000 pontos).
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore } from './gameState'
 import { Ship, M } from './models'
@@ -62,7 +61,17 @@ export default function Villain() {
   const ship = useRef()
   const holo = useRef()
   const beam = useRef()
-  const caption = useRef() // legenda com a frase do Imperador (DOM preso à nave)
+  // Legenda com a frase do Imperador: faixa compacta FIXA no alto da tela (não cobre a área de combate)
+  const caption = useRef(null)
+  useEffect(() => {
+    const el = document.createElement('div')
+    el.className = 'villain-caption'
+    el.style.display = 'none'
+    el.innerHTML = '<div class="vc-name">LORDE EDUARDO CAVALCANTE</div><div class="vc-text"></div>'
+    document.body.appendChild(el)
+    caption.current = el
+    return () => el.remove()
+  }, [])
   // Frase sendo mostrada agora: texto, tempo na tela e duração
   const cap = useMemo(() => ({ text: '', t: 0, dur: 0, el: null }), [])
 
@@ -104,7 +113,7 @@ export default function Villain() {
       // Surge lá no fundo, de um lado, e vem até a frente da esquadrilha (um pouco acima)
       const side = Math.random() < 0.5 ? -1 : 1
       v.rel.set(side * 60, 30, -600)
-      v.target.set(side * rand(4, 12), rand(3, 6), -95)
+      v.target.set(side * rand(48, 58), rand(22, 27), -120) // canto de cima, fora da linha de tiro
       game.fx.shockwave(tmp.copy(v.rel).add(game.rail), 6)
       sfx.bomb()
       return true
@@ -136,17 +145,18 @@ export default function Villain() {
     const q = game.villainQueue || []
     const em = game.emperor
     const onEmperor = em && em.active && em.state !== 'dying'
-    const shipEl = caption.current
-    const emEl = game.emperorCaptionEl
     const canTalk = game.phase === 'playing' && game.stage !== 'entry'
     if (!cap.text && q.length && canTalk) {
       if (onEmperor || v.state === 'hold') {
         cap.text = q.shift()
         cap.t = 0
         // Duração proporcional ao tamanho da frase (3 a 7,5 s)
-        cap.dur = Math.min(7.5, Math.max(3, cap.text.length * 0.065))
-        cap.el = onEmperor ? emEl : shipEl
-        if (cap.el) cap.el.style.display = 'block'
+        cap.dur = Math.min(5.5, Math.max(2.8, cap.text.length * 0.05))
+        cap.el = caption.current
+        if (cap.el) {
+          cap.el.querySelector('.vc-name').textContent = onEmperor ? 'IMPERADOR EDUARDO CAVALCANTE' : 'LORDE EDUARDO CAVALCANTE'
+          cap.el.style.display = 'block'
+        }
         sfx.radio?.()
       } else if (v.state === 'hidden' && !v.busy && !onEmperor) {
         game.villainAppear(null, 4)
@@ -287,20 +297,13 @@ export default function Villain() {
         <pointLight color="#ff2030" intensity={30} distance={25} decay={1.5} position={[0, 2, 0]} />
       </group>
       {/* Feixe do projetor (cone translúcido vermelho) */}
-      <mesh ref={beam} position={[0, 2.2, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[8, 3.6, 24, 1, true]} />
+      <mesh ref={beam} position={[0, 1.4, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[4.5, 2.4, 24, 1, true]} />
         <meshBasicMaterial color={[2, 0.2, 0.2]} transparent opacity={0.18} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
-      {/* Legenda com a frase do Imperador, presa logo abaixo da nave */}
-      <Html position={[0, -2.5, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-        <div ref={caption} className="villain-caption" style={{ display: 'none' }}>
-          <div className="vc-name">LORDE EDUARDO CAVALCANTE</div>
-          <div className="vc-text" />
-        </div>
-      </Html>
       {/* Holograma (5:6, como a foto) */}
-      <mesh ref={holo} position={[0, 18.4, 0]} renderOrder={10}>
-        <planeGeometry args={[24, 28.8]} />
+      <mesh ref={holo} position={[0, 10.4, 0]} renderOrder={10}>
+        <planeGeometry args={[13, 15.6]} />
         <shaderMaterial vertexShader={holoVertex} fragmentShader={holoFragment} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </mesh>
     </group>

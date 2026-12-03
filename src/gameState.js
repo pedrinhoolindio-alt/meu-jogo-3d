@@ -29,8 +29,8 @@ export const CONFIG = {
 
   // --- Mira ---
   aimDistance: 90, // distância à frente onde os canhões convergem
-  assistAngle: 0.15, // rad (~9°): inimigo dentro desse cone recebe a mira automática
-  assistRange: 340,
+  assistAngle: 0.22, // rad (~13°): inimigo dentro desse cone em volta da mira recebe o tiro automático
+  assistRange: 380,
 
   // --- Lasers ---
   laserSpeed: 190, // unidades/seg
@@ -55,7 +55,7 @@ export const CONFIG = {
 // Posição LOCAL (em relação à nave) da ponta dos 4 canhões.
 // Pares: [0,1] = pontas das asas, [2,3] = canhões internos (junto aos motores).
 // "Quadrado" imaginário onde a nave se move em volta do trilho (estilo Star Fox): ±x, ±y
-export const BOUNDS = { x: 12, y: 7 }
+export const BOUNDS = { x: 16, y: 9 }
 
 export const CANNONS = [
   new THREE.Vector3(2.6, 0.1, -1.4), // asa direita

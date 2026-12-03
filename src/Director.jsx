@@ -456,11 +456,11 @@ export default function Director() {
 
     // O Imperador provoca de tempos em tempos durante o combate
     // (a nave dele aparece entre um poder e outro, provoca e vai embora)
-    st.villainT = (st.villainT ?? rand(10, 14)) - dt
+    st.villainT = (st.villainT ?? rand(14, 18)) - dt
     if (st.villainT <= 0) {
       const line = game.stage === 'surface' && MISSIONS[game.missionIndex].surface?.startsWith('fortaleza') ? 'villainFortaleza' : 'villainTaunt'
       const ok = game.villainAppear(() => sayLine(line, { priority: 2 }), 5)
-      st.villainT = ok ? rand(16, 22) : 4
+      st.villainT = ok ? rand(28, 38) : 4
     }
 
     st.chatterT -= dt

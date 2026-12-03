@@ -6,7 +6,6 @@
 // Tudo em coordenadas RELATIVAS ao trilho (ele "voa junto" à frente da esquadrilha).
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
 import { photoUrl } from './assets'
@@ -407,13 +406,6 @@ export default function EmperorHead() {
         <sphereGeometry args={[24, 32, 20]} />
         <meshBasicMaterial color={[0.6, 1.2, 3]} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
-      {/* Frases do Imperador aparecem aqui, abaixo do rosto (controladas por Villain.jsx) */}
-      <Html position={[0, -30, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-        <div ref={(el) => (game.emperorCaptionEl = el)} className="villain-caption big" style={{ display: 'none' }}>
-          <div className="vc-name">IMPERADOR EDUARDO CAVALCANTE</div>
-          <div className="vc-text" />
-        </div>
-      </Html>
       <Hand side={-1} groupRef={handRefs[0]} coreRef={coreRefs[0]} mat={glove} />
       <Hand side={1} groupRef={handRefs[1]} coreRef={coreRefs[1]} mat={glove} />
       <pointLight position={[0, 0, 20]} color="#ff3030" intensity={120} distance={80} decay={1.5} />
