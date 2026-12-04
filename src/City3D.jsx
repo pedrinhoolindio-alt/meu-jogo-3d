@@ -16,7 +16,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { TilesRenderer } from '3d-tiles-renderer'
-import { CesiumIonAuthPlugin, GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin, TileCompressionPlugin } from '3d-tiles-renderer/plugins'
+import { CesiumIonAuthPlugin } from '3d-tiles-renderer/core/plugins'
+import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin, TileCompressionPlugin } from '3d-tiles-renderer/three/plugins'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { game } from './gameState'
 import { CESIUM_TOKEN } from './assets'
@@ -78,6 +79,7 @@ export default function City3D({ center, tint = [1, 1, 1], onReady }) {
     const g = wrap.current
     g.add(tiles.group)
     game.city = tiles
+    window.__fenixCity = { tiles, wrap: g } // (diagnóstico pelo console do navegador)
     // Créditos obrigatórios (logo do Google + donos dos dados), no canto da tela
     const el = document.createElement('div')
     el.className = 'city-attrib'
@@ -99,22 +101,30 @@ export default function City3D({ center, tint = [1, 1, 1], onReady }) {
     tiles.update()
 
     // ---- Calibração da altura: raio vertical na origem (centro de Fortaleza) ----
-    // Repete algumas vezes, porque os tiles mais detalhados chegam depois e o chão fica mais exato.
-    if (s.calibrated < 3 && tiles.root) {
+    // O elipsoide (altura 0 do plugin) fica a poucos metros do chão real de Fortaleza.
+    // Os primeiros tiles que chegam são "cascas" grosseiras do planeta inteiro, bem abaixo do chão
+    // de verdade (a corda de uma esfera fica por dentro dela) → ignoramos qualquer acerto a mais de
+    // 40 unidades (80 m) do elipsoide. Só os tiles da cidade passam nesse filtro.
+    // Repete a cada ~0,5 s durante os primeiros 30 acertos (tiles mais detalhados = chão mais exato).
+    if (s.calibrated < 30 && tiles.root) {
       s.tries++
-      if (s.tries % 20 === 0) {
+      if (s.tries % 30 === 0) {
         wrap.current.updateMatrixWorld(true)
-        from.set(0, 6000, 0)
+        from.set(0, 3000, 0)
         ray.set(from, down)
-        ray.far = 20000
+        ray.far = 6000
         const hit = ray.intersectObject(tiles.group, true)[0]
         if (hit) {
-          wrap.current.position.y -= hit.point.y // desce/sobe o grupo até o chão ficar em y = 0
-          s.calibrated++
-          if (!s.ready) {
-            s.ready = true
-            game.cityReady = true
-            onReady && onReady(true)
+          const raw = hit.point.y - wrap.current.position.y // altura do chão em relação ao elipsoide (unidades)
+          if (Math.abs(raw) < 40) {
+            // primeira vez: encaixa direto; depois: ajuste suave (sem "pulos" na cidade)
+            wrap.current.position.y = s.calibrated ? THREE.MathUtils.lerp(wrap.current.position.y, -raw, 0.5) : -raw
+            s.calibrated++
+            if (!s.ready) {
+              s.ready = true
+              game.cityReady = true
+              onReady && onReady(true)
+            }
           }
         }
       }
