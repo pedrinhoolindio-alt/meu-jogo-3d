@@ -103,7 +103,9 @@ Cada missão tem duas etapas: **combate em órbita** e, na metade do prazo, a **
 | 5 | FECOMÉRCIO | Ouvidoria em Dia | Saturno → tempestade | 24 respostas | Leviatã · Titã · Colmeia-Mãe |
 | 6 | SESC + SENAC | Fechamento Anual de Metas | Bloqueio em órbita → **amanhecer sobre Fortaleza** | Destruir a Fortaleza do Caos | Titã |
 
-O solo de Fortaleza usa **imagens de satélite reais** baixadas na hora pelo navegador (Esri World Imagery;
+**Fortaleza em 3D de verdade:** os prédios, ruas e a Beira-Mar vêm do Google Photorealistic 3D Tiles (pelo Cesium ion, chave travada no domínio do jogo; código em `src/City3D.jsx`). A cidade começa a baixar ainda na órbita. `?cidade=0` desliga a cidade 3D.
+
+Enquanto a cidade 3D carrega (ou se ela falhar), o solo de Fortaleza usa **imagens de satélite reais** baixadas na hora pelo navegador (Esri World Imagery;
 se não estiver disponível, Sentinel-2 cloudless da EOX). Os créditos aparecem no canto da tela.
 
 No fim de cada missão, o relatório mostra meta × realizado, % de atingimento e estrelas
@@ -166,4 +168,5 @@ Os arquivos grandes (modelos e texturas) ficam no repositório público
 - Terra: NASA Visible Earth (domínio público) · Céu: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO)
 - Planetas: Solar System Scope (CC BY 4.0)
 - Sons: Kenney Sci-Fi Sounds (CC0)
-- Fortaleza: Esri, Maxar, Earthstar Geographics e comunidade GIS · Sentinel-2 cloudless — s2maps.eu, EOX IT Services GmbH (dados Copernicus 2016, CC BY 4.0)
+- Fortaleza 3D: Google Photorealistic 3D Tiles (via Cesium ion), créditos exibidos na tela durante o voo
+- Fortaleza (mapa plano): Esri, Maxar, Earthstar Geographics e comunidade GIS · Sentinel-2 cloudless — s2maps.eu, EOX IT Services GmbH (dados Copernicus 2016, CC BY 4.0)
