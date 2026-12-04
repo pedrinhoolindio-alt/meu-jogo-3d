@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
 import { M, Ship } from './models'
 import { sfx } from './audio'
+import { playCine } from './cine'
 
 // Posições relativas ao centro da fortaleza (medidas sobre o modelo 3D escalado 4,2×)
 const TURRET_OFFSETS = [
@@ -118,6 +119,8 @@ export default function Boss() {
       addScore(5000, 'player')
       game.timeScale = 0.4 // câmera lenta dramática
       game.events.push({ type: 'bossDying', final: boss.final })
+      // Cena de cinema: órbita lenta em volta da fortaleza explodindo
+      playCine({ kind: 'outro', target: boss.pos, size: 22, title: boss.name, sub: 'DESTRUÍDO!', color: '#ffb02e', dur: 3.4 })
     }
   }
 
@@ -172,6 +175,8 @@ export default function Boss() {
       // Surge lá no fundo, acima, e desce até a distância de combate à frente da esquadrilha
       boss.rel.set(0, 90, -650)
       boss.pos.addVectors(game.rail, boss.rel)
+      // Cena de cinema da chegada (as tomadas acompanham a descida de 6 s)
+      if (!net.mirror) playCine({ kind: 'intro', target: boss.pos, size: 22, title: boss.name, sub: boss.final ? 'FORTALEZA DO CAOS' : 'CHEFE DA FASE' })
     }
     game.damageBossArea = () => {} // (dano em área agora passa por damageArea/collectTargets)
     // eslint-disable-next-line react-hooks/exhaustive-deps

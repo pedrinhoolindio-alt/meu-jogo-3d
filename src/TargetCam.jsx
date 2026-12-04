@@ -64,7 +64,7 @@ export default function TargetCam() {
   useFrame(({ gl, scene, size }, delta) => {
     const s = st.current
     const el = dom.current
-    const playing = game.phase === 'playing' && game.stage !== 'entry' && !game.pipOff
+    const playing = game.phase === 'playing' && game.stage !== 'entry' && !game.pipOff && !game.cineActive
     // ---- Escolhe o alvo (mantém o mesmo por pelo menos 2,5 s para a imagem não ficar pulando) ----
     s.hold -= delta
     let cur = s.cur

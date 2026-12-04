@@ -11,6 +11,7 @@ import Ribbon from './Ribbon'
 import { net, PILOT_SHIP } from './net'
 import { sfx, setEngine } from './audio'
 import { arriveSurface, finishEntry } from './flow'
+import { updateCine } from './cine'
 
 const { lerp, clamp, smoothstep } = THREE.MathUtils
 
@@ -374,9 +375,18 @@ export default function Player() {
     }
     bank.current.visible = !inside
 
+    // ---- Câmera cinematográfica dos chefes (cine.js) assume a câmera enquanto a cena dura ----
+    const cinePlaying = updateCine(cam, raw, s.position)
+    if (cinePlaying) {
+      ck.visible = false
+      bank.current.visible = true
+      crosshair.current.visible = false
+      camRel.subVectors(cam.position, game.rail) // ao acabar, a câmera volta suavemente para trás da nave
+    }
+
     // Campo de visão abre no turbo (sensação de velocidade)
     const targetFov = game.boosting || (entering && game.entryT < 3.6) ? 84 : inside ? 76 : 70
-    if (Math.abs(cam.fov - targetFov) > 0.05) {
+    if (!cinePlaying && Math.abs(cam.fov - targetFov) > 0.05) {
       cam.fov = lerp(cam.fov, targetFov, damp(4, raw))
       cam.updateProjectionMatrix()
     }

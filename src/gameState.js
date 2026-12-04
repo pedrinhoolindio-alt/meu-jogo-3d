@@ -471,7 +471,7 @@ export function damageArea(p, radius, dmg, owner = 'player') {
 // Regras de jogo compartilhadas
 // ---------------------------------------------------------------------------
 export function damagePlayer(amount, kind = 'laser') {
-  if (game.phase !== 'playing' || game.invuln > 0 || game.stage === 'entry') return false
+  if (game.phase !== 'playing' || game.invuln > 0 || game.stage === 'entry' || game.cineActive) return false // (sem dano durante a cena de cinema do chefe)
   // Durante o giro evasivo, lasers ricocheteiam
   if (kind === 'laser' && game.rollTimer > 0) {
     sfx.deflect()

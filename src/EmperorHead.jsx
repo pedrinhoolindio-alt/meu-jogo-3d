@@ -11,6 +11,7 @@ import * as THREE from 'three'
 import { game, frameDt, rand, damp, segmentSphere, addScore, damagePlayer } from './gameState'
 import { photoUrl } from './assets'
 import { sfx } from './audio'
+import { playCine } from './cine'
 
 const FACE_REL = new THREE.Vector3(0, 16, -100) // centro do rosto em relação ao trilho
 const HAND_HP = 30
@@ -190,6 +191,7 @@ export default function EmperorHead() {
       addScore(10000, 'player')
       game.timeScale = 0.4
       game.events.push({ type: 'emperorDying' })
+      playCine({ kind: 'outro', target: e.pos, size: 30, title: 'IMPERADOR EDUARDO CAVALCANTE', sub: 'DERROTADO!', color: '#ffb02e', dur: 3.6 })
     }
   }
 
@@ -211,6 +213,7 @@ export default function EmperorHead() {
       game.emperorDefeated = false
       game.shake = 1
       sfx.bomb()
+      if (!net.mirror) playCine({ kind: 'intro', target: em.pos, size: 30, title: 'IMPERADOR EDUARDO CAVALCANTE', sub: 'CHEFE FINAL', color: '#ff2a55' })
     }
     return () => {
       game.emperor = null

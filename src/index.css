@@ -2294,3 +2294,88 @@ kbd {
   font-size: 11px;
   opacity: 0.85;
 }
+
+/* ---------- Câmera cinematográfica dos chefes (cine.js) ---------- */
+.cine {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.cine-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #000;
+  transition: height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cine-bar.top {
+  top: 0;
+}
+.cine-bar.bottom {
+  bottom: 0;
+}
+.cine.on .cine-bar {
+  height: 11vh;
+}
+.cine-card {
+  position: absolute;
+  left: 6vw;
+  top: calc(11vh + 26px); /* em cima: embaixo fica o rádio */
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  text-shadow: 0 2px 14px #000;
+}
+.cine-card.on {
+  opacity: 1;
+  transform: none;
+}
+.cine-kicker {
+  font: 700 12px/1 'Orbitron', system-ui, sans-serif;
+  letter-spacing: 0.35em;
+  color: var(--c, #ff3a2a);
+  margin-bottom: 8px;
+}
+.cine-title {
+  font: 900 clamp(22px, 4.6vw, 54px) / 1.05 'Orbitron', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+  border-left: 4px solid var(--c, #ff3a2a);
+  padding-left: 14px;
+}
+.cine-sub {
+  font: 600 clamp(14px, 1.8vw, 20px) / 1.2 'Rajdhani', system-ui, sans-serif;
+  letter-spacing: 0.25em;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 8px 0 0 18px;
+}
+.cine-skip {
+  position: absolute;
+  right: 18px;
+  bottom: calc(11vh - 40px);
+  display: none;
+  pointer-events: auto;
+  font: 700 12px/1 'Orbitron', system-ui, sans-serif;
+  letter-spacing: 0.15em;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+.cine.on .cine-skip {
+  display: block;
+}
+/* Durante a cena: some o painel do jogo, os controles de toque e a janelinha do inimigo */
+body.cine-on .hud,
+body.cine-on .touch-controls-layer,
+body.cine-on .pip-frame,
+body.cine-on .unit-tag,
+body.cine-on .net-tag {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.3s;
+}
