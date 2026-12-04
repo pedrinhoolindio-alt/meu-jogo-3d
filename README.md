@@ -128,6 +128,8 @@ As missões ficam em `MISSIONS` (`src/gameState.js`) — dá para mudar metas, p
 
 ## Chefes (estilo Star Fox)
 
+**Câmera de cinema** (`src/cine.js`): quando um chefe chega, entram faixas pretas de filme e a câmera faz três tomadas (sobre o ombro da sua nave com zoom, órbita em volta do chefe e ângulo de baixo para cima com o nome dele). Na derrota, órbita lenta em câmera lenta enquanto ele explode. Você não leva dano durante a cena; **Enter** ou o botão **PULAR** encerra.
+
 - Missões 1 a 5: quando o prazo acaba, aparece o **CHEFE DA FASE** (o prazo fica parado; a missão termina ao derrotá-lo):
   Encouraçado Evasão, Colmeia das Agendas Lotadas, Dreadnought Adiamento, Catamarã do Bloqueio e Fortaleza das Pendências.
   Quatro torres protegem o núcleo; cada chefe é mais resistente que o anterior.
