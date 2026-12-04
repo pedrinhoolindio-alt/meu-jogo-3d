@@ -182,7 +182,7 @@ export default function Hud() {
         r.alt.textContent = surf ? `ALT ${Math.round((game.shipPos.y - game.ground) * 2)} m` : ''
         r.spd.textContent = `${Math.round(game.speed * 2 * 3.6)} km/h`
         // Créditos das imagens de satélite (exigidos pelos provedores)
-        const isMap = surf && game.surfaceKind && game.surfaceKind.startsWith('fortaleza')
+        const isMap = surf && game.surfaceKind && game.surfaceKind.startsWith('fortaleza') && !game.cityReady // com a cidade 3D, os créditos são do Google (City3D)
         r.attrib.style.display = isMap ? 'block' : 'none'
         if (isMap)
           r.attrib.textContent =

@@ -315,7 +315,7 @@ function CityGround({ cfg }) {
   const city = useMemo(() => cityAvailable(), [])
   return (
     <>
-      {city && <City3D center={FORTALEZA} tint={cfg.tint} onReady={setReady} />}
+      {city && <City3D tint={cfg.tint} onReady={setReady} />}
       {!ready && <MapGround cfg={cfg} />}
     </>
   )

@@ -9,6 +9,7 @@ import { game, MISSIONS } from './gameState'
 import { useUI } from './store'
 import { planetUrl, getQuality } from './assets'
 import Surface from './Surface'
+import { CityPrefetch, cityAvailable } from './City3D'
 
 const D2R = Math.PI / 180
 
@@ -522,7 +523,14 @@ export default function Space() {
   if (stage === 'surface' && phase !== 'title' && phase !== 'hangar' && MISSIONS[mission]?.surface) {
     return <Surface key={MISSIONS[mission].surface} kind={MISSIONS[mission].surface} />
   }
-  return <Orbit locKey={key} />
+  // Missão em Fortaleza: a cidade 3D já vai baixando enquanto a batalha acontece em órbita
+  const prefetch = phase !== 'title' && phase !== 'hangar' && MISSIONS[mission]?.surface?.startsWith('fortaleza') && cityAvailable()
+  return (
+    <>
+      <Orbit locKey={key} />
+      {prefetch && <CityPrefetch />}
+    </>
+  )
 }
 
 function Orbit({ locKey: key }) {

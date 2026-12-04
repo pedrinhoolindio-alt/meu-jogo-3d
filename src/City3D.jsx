@@ -10,16 +10,19 @@
 //    e LESTE no +X → giramos o grupo 180° em Y (+Z vira −Z e +X vira −X).
 //  - Escala: os tiles vêm em METROS e o jogo usa 1 unidade = 2 m → grupo com escala 0,5.
 //  - Altura: as alturas do Google são do elipsoide (não do nível do mar). Para o chão ficar em y = 0
-//    (game.ground), lançamos um raio de cima para baixo na origem e descemos o grupo até o chão encostar.
+//    (game.ground), lançamos um raio de cima para baixo na origem e ajustamos o grupo até o chão encostar.
+//  - PRÉ-CARREGAMENTO: a cidade começa a baixar ainda no espaço (CityPrefetch), com uma "câmera
+//    fantasma" parada no ponto onde a esquadrilha vai chegar. Quando a nave entra na atmosfera,
+//    a cidade já está pronta. Por isso existe UMA cidade só (singleton), reaproveitada nas missões.
 // Se não houver chave ou a cidade não carregar, o jogo continua com o mapa de satélite plano (MapGround).
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { TilesRenderer } from '3d-tiles-renderer'
 import { CesiumIonAuthPlugin } from '3d-tiles-renderer/core/plugins'
 import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin, TileCompressionPlugin } from '3d-tiles-renderer/three/plugins'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { game } from './gameState'
+import { game, CONFIG } from './gameState'
 import { CESIUM_TOKEN } from './assets'
 
 const GOOGLE_3D_TILES_ASSET = '2275207' // "Google Photorealistic 3D Tiles" no Cesium ion
@@ -27,6 +30,9 @@ const DEG = Math.PI / 180
 const ray = new THREE.Raycaster()
 const down = new THREE.Vector3(0, -1, 0)
 const from = new THREE.Vector3()
+
+// Centro do mapa (o mesmo do mapa plano em Surface.jsx): entre o Centro, a Praia de Iracema e a Aldeota
+const CENTER = { lat: -3.7275, lon: -38.5 }
 
 export function cityAvailable() {
   if (!CESIUM_TOKEN) return false
@@ -38,116 +44,182 @@ export function cityAvailable() {
   return true
 }
 
-export default function City3D({ center, tint = [1, 1, 1], onReady }) {
-  const { camera, gl } = useThree()
-  const wrap = useRef()
-  const st = useRef({ calibrated: 0, tries: 0, ready: false, attrT: 0, attr: '' })
-  const attrEl = useRef(null)
+// ---------------------------------------------------------------------------
+// A cidade única (criada na primeira vez que alguém pede)
+// ---------------------------------------------------------------------------
+const city = {
+  tiles: null,
+  wrap: null, // grupo de fora: giro de 180° + escala 0,5 + ajuste de altura
+  tint: new THREE.Color(1, 1, 1),
+  calibrated: 0,
+  tries: 0,
+  ready: false,
+  ghost: null, // câmera fantasma do pré-carregamento
+}
 
-  const tiles = useMemo(() => {
-    const t = new TilesRenderer()
-    t.registerPlugin(new CesiumIonAuthPlugin({ apiToken: CESIUM_TOKEN, assetId: GOOGLE_3D_TILES_ASSET, autoRefreshToken: true }))
-    const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/')
-    t.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }))
-    t.registerPlugin(new ReorientationPlugin({ lat: center.lat * DEG, lon: center.lon * DEG, height: 0, recenter: true }))
-    t.registerPlugin(new TileCompressionPlugin())
-    t.registerPlugin(new TilesFadePlugin({ fadeDuration: 300 }))
+function applyTint(scene) {
+  scene.traverse((o) => {
+    if (o.material) {
+      o.material.color?.copy(city.tint) // cor do dia/amanhecer (os materiais dos tiles não recebem luz)
+      o.material.fog = true
+    }
+  })
+}
+
+function getCity() {
+  if (city.tiles) return city
+  const t = new TilesRenderer()
+  t.registerPlugin(new CesiumIonAuthPlugin({ apiToken: CESIUM_TOKEN, assetId: GOOGLE_3D_TILES_ASSET, autoRefreshToken: true }))
+  const draco = new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/')
+  t.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }))
+  t.registerPlugin(new ReorientationPlugin({ lat: CENTER.lat * DEG, lon: CENTER.lon * DEG, height: 0, recenter: true }))
+  t.registerPlugin(new TileCompressionPlugin())
+  t.registerPlugin(new TilesFadePlugin({ fadeDuration: 300 }))
+  t.addEventListener('load-model', ({ scene }) => applyTint(scene))
+  t.addEventListener('load-root-tileset', () => {
     // errorTarget = quantos pixels de "erro" aceitamos antes de pedir um tile mais detalhado.
     // Maior = menos download e mais leve (bom para celular); menor = mais nítido.
-    t.errorTarget = window.innerWidth < 800 ? 24 : 12
-    t.maxDepth = 30
-    // Cor do dia/amanhecer: multiplica a cor das texturas (os materiais dos tiles não recebem luz)
-    t.addEventListener('load-model', ({ scene }) => {
-      scene.traverse((o) => {
-        if (o.material) {
-          o.material.color?.setRGB(tint[0], tint[1], tint[2])
-          o.material.fog = true
-        }
-      })
-    })
-    t.addEventListener('load-error', (e) => {
-      console.warn('[Fortaleza 3D] erro ao carregar:', e?.error?.message || e)
-      game.cityError = (game.cityError || 0) + 1
-    })
-    return t
+    // (definido depois do tileset raiz porque o plugin do Cesium aplica o valor recomendado dele)
+    t.errorTarget = window.innerWidth < 800 ? 24 : 14
+  })
+  t.addEventListener('load-error', (e) => {
+    console.warn('[Fortaleza 3D] erro ao carregar:', e?.error?.message || e)
+    game.cityError = (game.cityError || 0) + 1
+  })
+  const wrap = new THREE.Group()
+  wrap.name = 'Fortaleza3D'
+  wrap.rotation.y = Math.PI
+  wrap.scale.setScalar(0.5)
+  wrap.add(t.group)
+  city.tiles = t
+  city.wrap = wrap
+  if (typeof window !== 'undefined') window.__fenixCity = city // (diagnóstico pelo console do navegador)
+  return city
+}
+
+// ---- Calibração da altura: raio vertical na origem (centro de Fortaleza) ----
+// O elipsoide (altura 0 do plugin) fica a poucos metros do chão real de Fortaleza.
+// Os primeiros tiles que chegam são "cascas" grosseiras do planeta inteiro (centenas de km de largura).
+// Só vale um acerto num tile pequeno (menos de 3 km de raio = tile da cidade) e perto do elipsoide.
+// Repete a cada ~0,5 s durante os primeiros 30 acertos (tiles mais detalhados = chão mais exato).
+function calibrate(onReady) {
+  const c = city
+  if (c.calibrated >= 30 || !c.tiles.root) return
+  c.tries++
+  if (c.tries % 30) return
+  c.wrap.updateMatrixWorld(true)
+  from.set(0, 3000, 0)
+  ray.set(from, down)
+  ray.far = 6000
+  const hit = ray.intersectObject(c.tiles.group, true)[0]
+  if (!hit) return
+  const geo = hit.object.geometry
+  if (!geo.boundingSphere) geo.computeBoundingSphere()
+  if (geo.boundingSphere.radius > 3000) return // ainda é a casca grosseira do planeta
+  const raw = hit.point.y - c.wrap.position.y // altura do chão em relação ao elipsoide (unidades)
+  if (Math.abs(raw) > 40) return
+  // primeira vez: encaixa direto; depois: ajuste suave (sem "pulos" na cidade)
+  c.wrap.position.y = c.calibrated ? THREE.MathUtils.lerp(c.wrap.position.y, -raw, 0.5) : -raw
+  c.calibrated++
+  if (!c.ready) {
+    c.ready = true
+    onReady && onReady()
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pré-carregamento (montado na órbita das missões de Fortaleza)
+// ---------------------------------------------------------------------------
+export function CityPrefetch() {
+  const { gl, size } = useThree()
+  useEffect(() => {
+    const c = getCity()
+    // Câmera fantasma: onde a esquadrilha aparece depois da entrada (trilho da superfície), olhando para o mar
+    const cam = new THREE.PerspectiveCamera(60, size.width / Math.max(1, size.height), 1, 30000)
+    cam.position.set(0, CONFIG.railAltitude + 10, CONFIG.surfaceStartZ)
+    cam.lookAt(0, 60, CONFIG.surfaceStartZ - 900)
+    cam.updateMatrixWorld()
+    c.ghost = cam
+    c.tiles.setCamera(cam)
+    return () => {
+      c.tiles.deleteCamera(cam)
+      if (c.ghost === cam) c.ghost = null
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useFrame(() => {
+    const c = city
+    if (!c.ghost) return
+    c.tiles.setResolutionFromRenderer(c.ghost, gl)
+    c.wrap.updateMatrixWorld(true) // fora da cena: atualiza as matrizes "na mão"
+    c.tiles.update()
+    calibrate()
+  })
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// A cidade na cena (subfase de Fortaleza)
+// ---------------------------------------------------------------------------
+export default function City3D({ tint = [1, 1, 1], onReady }) {
+  const { camera, gl } = useThree()
+  const attrEl = useRef(null)
+  const st = useRef({ attrT: 0, attr: '' })
+  const c = getCity()
 
   useEffect(() => {
-    tiles.setCamera(camera)
-    tiles.setResolutionFromRenderer(camera, gl)
-    const g = wrap.current
-    g.add(tiles.group)
-    game.city = tiles
-    window.__fenixCity = { tiles, wrap: g } // (diagnóstico pelo console do navegador)
-    // Créditos obrigatórios (logo do Google + donos dos dados), no canto da tela
+    // Cor do céu desta missão (dia ou amanhecer) em todos os tiles já baixados
+    city.tint.setRGB(tint[0], tint[1], tint[2])
+    applyTint(city.tiles.group)
+    city.tiles.setCamera(camera)
+    city.tiles.setResolutionFromRenderer(camera, gl)
+    game.city = city.tiles
+    if (city.ready) {
+      game.cityReady = true
+      onReady && onReady(true)
+    }
+    // Créditos obrigatórios (Google + donos dos dados), no canto da tela
     const el = document.createElement('div')
     el.className = 'city-attrib'
+    el.style.display = 'none'
     document.body.appendChild(el)
     attrEl.current = el
     return () => {
-      g.remove(tiles.group)
-      tiles.dispose()
+      city.tiles.deleteCamera(camera)
       el.remove()
-      if (game.city === tiles) game.city = null
+      game.city = null
       game.cityReady = false
     }
-  }, [tiles, camera, gl])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera, gl])
 
   useFrame(() => {
     const s = st.current
-    tiles.setResolutionFromRenderer(camera, gl)
+    city.tiles.setResolutionFromRenderer(camera, gl)
     camera.updateMatrixWorld()
-    tiles.update()
-
-    // ---- Calibração da altura: raio vertical na origem (centro de Fortaleza) ----
-    // O elipsoide (altura 0 do plugin) fica a poucos metros do chão real de Fortaleza.
-    // Os primeiros tiles que chegam são "cascas" grosseiras do planeta inteiro, bem abaixo do chão
-    // de verdade (a corda de uma esfera fica por dentro dela) → ignoramos qualquer acerto a mais de
-    // 40 unidades (80 m) do elipsoide. Só os tiles da cidade passam nesse filtro.
-    // Repete a cada ~0,5 s durante os primeiros 30 acertos (tiles mais detalhados = chão mais exato).
-    if (s.calibrated < 30 && tiles.root) {
-      s.tries++
-      if (s.tries % 30 === 0) {
-        wrap.current.updateMatrixWorld(true)
-        from.set(0, 3000, 0)
-        ray.set(from, down)
-        ray.far = 6000
-        const hit = ray.intersectObject(tiles.group, true)[0]
-        if (hit) {
-          const raw = hit.point.y - wrap.current.position.y // altura do chão em relação ao elipsoide (unidades)
-          if (Math.abs(raw) < 40) {
-            // primeira vez: encaixa direto; depois: ajuste suave (sem "pulos" na cidade)
-            wrap.current.position.y = s.calibrated ? THREE.MathUtils.lerp(wrap.current.position.y, -raw, 0.5) : -raw
-            s.calibrated++
-            if (!s.ready) {
-              s.ready = true
-              game.cityReady = true
-              onReady && onReady(true)
-            }
-          }
-        }
-      }
-    }
+    city.tiles.update()
+    calibrate(() => {
+      game.cityReady = true
+      onReady && onReady(true)
+    })
 
     // ---- Créditos (atualiza 1× por segundo) ----
     s.attrT -= 1 / 60
     if (s.attrT <= 0 && attrEl.current) {
       s.attrT = 1
-      const list = tiles.getAttributions()
-      const txt = list
+      const txt = city.tiles
+        .getAttributions()
         .filter((a) => a.type === 'string')
         .map((a) => a.value)
         .join(' · ')
-      const label = 'Google' + (txt ? ' · ' + txt : '')
+      const label = txt.includes('Google') ? txt : 'Google' + (txt ? ' · ' + txt : '')
       if (label !== s.attr) {
         s.attr = label
         attrEl.current.textContent = 'Fortaleza 3D: ' + label
       }
-      attrEl.current.style.display = s.ready ? 'block' : 'none'
+      attrEl.current.style.display = city.ready ? 'block' : 'none'
     }
   })
 
-  // Grupo de fora: gira 180° (norte para −Z) e converte metros → unidades do jogo (×0,5)
-  return <group ref={wrap} rotation={[0, Math.PI, 0]} scale={0.5} />
+  return <primitive object={c.wrap} dispose={null} />
 }
