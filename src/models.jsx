@@ -70,7 +70,6 @@ function tune(scene, hd) {
       }
       if (m.normalMap) m.normalScale.set(1.2, 1.2)
       m.envMapIntensity = 1.6
-      if (hd && hd.tint) m.color.set(hd.tint) // escurece/tinge o casco (a cor multiplica a textura)
       for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8
       o.castShadow = true
       o.receiveShadow = true
@@ -83,13 +82,28 @@ function tune(scene, hd) {
  * Centralizar = subtrair o centro da caixa envolvente de todas as posições.
  */
 export function useShip(key) {
-  const { scene } = useGLTF(modelUrl(SHIPS[key]))
+  // file: várias "naves" podem usar o mesmo arquivo com tamanho/cor diferentes (ex.: chefe e nave do vilão)
+  const { scene } = useGLTF(modelUrl((HD_SHIPS[SHIPS[key]] && HD_SHIPS[SHIPS[key]].file) || SHIPS[key]))
   return useMemo(() => {
     const hd = HD_SHIPS[SHIPS[key]]
     tune(scene, hd)
     if (hd) {
       // Nave HD: escala para o tamanho do modelo antigo e motores vindos da tabela
-      const raw = scene.clone(true)
+      // rotY: modelos que vêm com o nariz para outro lado (o Meshy usa o eixo X) giram para nariz +Z
+      const raw = new THREE.Group()
+      const inner = scene.clone(true)
+      inner.rotation.y = hd.rotY || 0
+      // Cor do casco por variante (a cor multiplica a textura): cada cópia ganha materiais próprios
+      if (hd.tint) {
+        inner.traverse((o) => {
+          if (o.isMesh) {
+            o.material = o.material.clone()
+            o.material.color.set(hd.tint)
+          }
+        })
+      }
+      raw.add(inner)
+      raw.updateMatrixWorld(true)
       const b0 = new THREE.Box3().setFromObject(raw)
       const s0 = b0.getSize(new THREE.Vector3())
       const k = hd.fit / Math.max(s0.x, s0.z)
@@ -154,5 +168,5 @@ export const EnemyModel = ({ kind, scale }) => <Ship kind={kind} scale={scale} f
 
 // Pré-carrega tudo assim que o endereço dos modelos for conhecido
 export function preloadShips() {
-  Object.values(SHIPS).forEach((n) => useGLTF.preload(modelUrl(n)))
+  Object.values(SHIPS).forEach((n) => useGLTF.preload(modelUrl((HD_SHIPS[n] && HD_SHIPS[n].file) || n)))
 }

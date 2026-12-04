@@ -129,10 +129,10 @@ export default function Villain() {
     ship.current?.traverse((o) => {
       if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.userData.darkened) {
         o.material = o.material.clone()
-        if (o.material.color) o.material.color.multiplyScalar(0.22)
+        if (o.material.color) o.material.color.multiplyScalar(0.5)
         if (o.material.emissive) {
           o.material.emissive.set('#ff1020')
-          o.material.emissiveIntensity = 0.25
+          o.material.emissiveIntensity = 0.12
         }
         o.userData.darkened = true
       }

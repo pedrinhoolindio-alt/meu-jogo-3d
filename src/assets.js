@@ -6,7 +6,7 @@ import PHOTOS from './embedded/portraits'
 
 const LOCAL = (import.meta.env.BASE_URL || '/') + 'assets/'
 // Versão fixa (commit) para a CDN não servir arquivos antigos do cache
-export const ASSETS_VERSION = '582f4d19c065d2941e7b4841d7f40065f1dfb422'
+export const ASSETS_VERSION = '68ae89586ab3b52b67dcd0e47061b8999f976956'
 const CDN = `https://cdn.jsdelivr.net/gh/pedrinhoolindio-alt/fenix-assets@${ASSETS_VERSION}/`
 
 let base = CDN
@@ -48,10 +48,11 @@ export const SHIPS = {
   motherLeviata: 'navemae_hd',
   motherTita: 'navemae_hd',
   motherColmeia: 'pancake_purple',
-  villain: 'dispatcher_red', // nave do Imperador (o casco é escurecido em Villain.jsx)
-  boss: 'pancake_red',
-  bossPurple: 'pancake_purple',
+  villain: 'villain_hd', // nave do Imperador (caça grande com garras)
+  boss: 'boss_hd',
+  bossPurple: 'bossPurple_hd',
   allyCruiser: 'cruzador_hd',
+  allyCruiser2: 'cruzador2_hd', // segundo cruzador da Fênix (Meshy)
   enemyCruiser: 'navemae_hd',
 }
 
@@ -64,6 +65,11 @@ export const HD_SHIPS = {
   ala_hd: { fit: 7, exhausts: [[-0.14, 0.17, -0.5], [0.14, 0.17, -0.5]] },
   cruzador_hd: { fit: 20, flame: 1.6, exhausts: [[0, 0.19, -0.5], [0, 0.09, -0.5]] },
   navemae_hd: { fit: 20, tint: '#a0a0a8', flame: 1.8, exhausts: [[-0.06, 0.1, -0.5], [0.06, 0.1, -0.5]] },
+  cruzador2_hd: { fit: 22, rotY: Math.PI / 2, flame: 1.4, exhausts: [[-0.1, -0.03, -0.95], [0.1, -0.03, -0.95], [0, -0.12, -0.95]] },
+  // Caça grande do Caos com garras (Meshy) — vira a nave do Imperador e o chefe das fases
+  villain_hd: { file: 'reaver_hd', fit: 10, rotY: Math.PI / 2, exhausts: [[-0.2, 0, -0.75], [0.2, 0, -0.75]] },
+  boss_hd: { file: 'reaver_hd', fit: 11, rotY: Math.PI / 2, exhausts: [[-0.2, 0, -0.75], [0.2, 0, -0.75]] },
+  bossPurple_hd: { file: 'reaver_hd', fit: 11, rotY: Math.PI / 2, tint: '#b49cff', exhausts: [[-0.2, 0, -0.75], [0.2, 0, -0.75]] },
   caos_hd: { fit: 9, tint: '#8c8c96', exhausts: [[-0.12, 0.12, -0.5], [0.12, 0.12, -0.5]] },
 }
 

@@ -48,7 +48,7 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
 
 ## Visual
 
-- **Naves HD**: as artes que o Pedro gerou no ChatGPT viraram modelos 3D no Tripo AI (image-to-3D) e foram otimizadas
+- **Naves HD**: as artes que o Pedro gerou no ChatGPT viraram modelos 3D no Tripo AI e no Meshy AI (image-to-3D) e foram otimizadas
   (texturas WebP, malha meshopt): a nave do jogador (laranja e branca), as alas (azul e amarela), os caças do Caos
   (Vespa, Lança, Espectro, Raptor, Corsário), o cruzador aliado e a nave-mãe do Caos (Leviatã, Titã e cruzador inimigo). Tabela `HD_SHIPS` em `src/assets.js`.
 
@@ -161,7 +161,7 @@ Os arquivos grandes (modelos e texturas) ficam no repositório público
 
 ## Créditos
 
-- Naves HD: artes do Pedro (ChatGPT) → Tripo AI (modelos públicos, uso não comercial)
+- Naves HD: artes do Pedro (ChatGPT) → Tripo AI e Meshy AI (modelos públicos, uso não comercial)
 - Naves: Quaternius Ultimate Spaceships Pack (CC0)
 - Terra: NASA Visible Earth (domínio público) · Céu: ESA/Gaia/DPAC (CC BY-SA 3.0 IGO)
 - Planetas: Solar System Scope (CC BY 4.0)

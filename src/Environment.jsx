@@ -36,11 +36,13 @@ function glowTexture() {
 // ---------------------------------------------------------------------------
 function CapitalShips() {
   const ally = useRef()
+  const ally2 = useRef()
   const enemy = useRef()
   useFrame((state) => {
     const t = state.clock.elapsedTime
     // Fora da área de combate (raio 750), visíveis de longe
     ally.current.position.set(620 + Math.sin(t * 0.05) * 15, 140 + Math.sin(t * 0.1) * 4, -1050).add(game.rail)
+    ally2.current.position.set(380 + Math.sin(t * 0.06) * 12, -60 + Math.sin(t * 0.08) * 3, -1250).add(game.rail)
     enemy.current.position.set(-900 - Math.sin(t * 0.04) * 20, 260, -900).add(game.rail)
   })
   return (
@@ -48,6 +50,10 @@ function CapitalShips() {
       {/* Aurora: navega de lado, mostrando o perfil */}
       <group ref={ally} rotation={[0.08, -1.25, 0.05]}>
         <Ship kind="allyCruiser" scale={12} glowColor="#7fb2ff" fog={false} />
+      </group>
+      {/* Segundo cruzador da Fênix, mais baixo e mais longe */}
+      <group ref={ally2} rotation={[0.05, -1.05, -0.04]}>
+        <Ship kind="allyCruiser2" scale={12} glowColor="#ffb070" fog={false} />
       </group>
       <group ref={enemy} rotation={[-0.05, 1.9, 0]}>
         <Ship kind="enemyCruiser" scale={14} flameMat={M.enemyFlame} glowColor="#ff6040" fog={false} />
