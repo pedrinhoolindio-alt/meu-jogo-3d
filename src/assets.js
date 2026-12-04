@@ -9,7 +9,9 @@ const LOCAL = (import.meta.env.BASE_URL || '/') + 'assets/'
 export const ASSETS_VERSION = '68ae89586ab3b52b67dcd0e47061b8999f976956'
 // Chave pública do Cesium ion (só funciona no site do jogo: travada por domínio no painel do Cesium).
 // Serve para baixar a Fortaleza 3D fotorrealista (Google Photorealistic 3D Tiles). Vazia = usa o mapa plano.
-export const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_TOKEN || ''
+export const CESIUM_TOKEN =
+  import.meta.env.VITE_CESIUM_TOKEN ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6ImxabERIZTh2ZExOWUJCY3giLCJqdGkiOiIwMzY3YmJlNC0zNmQyLTQ5OTYtOWQ4OC01OTEwYmE0MDQ2NTMiLCJpZCI6NTYyNzczLCJzdWIiOiJwZWRyb2FsdmVzIiwiaXNzIjoiaHR0cHM6Ly9hcGkuY2VzaXVtLmNvbSIsImF1ZCI6IkVzcXVhZHJhbyBGZW5peCAtIEZvcnRhbGV6YSAzRCIsImlhdCI6MTc5NjQyMzk3OX0.Ecsvg7jIWy4wWJSzU3MCi6PeU4kDYClGwLGRPumFfBE'
 const CDN = `https://cdn.jsdelivr.net/gh/pedrinhoolindio-alt/fenix-assets@${ASSETS_VERSION}/`
 
 let base = CDN
