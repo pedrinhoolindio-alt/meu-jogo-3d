@@ -2194,3 +2194,60 @@ kbd {
   padding: 4px 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
+.pip-cockpit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.92;
+}
+
+/* Super laser */
+.super-charge {
+  position: fixed;
+  left: 50%;
+  bottom: 22%;
+  transform: translateX(-50%);
+  width: min(260px, 60vw);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  text-align: center;
+  z-index: 6;
+}
+.super-txt {
+  font: 700 11px/1 'Rajdhani', 'Segoe UI', sans-serif;
+  letter-spacing: 0.18em;
+  color: #9fd8ff;
+  margin-bottom: 4px;
+  text-shadow: 0 0 6px #000;
+}
+.super-bar {
+  height: 6px;
+  background: rgba(0, 20, 40, 0.6);
+  border: 1px solid rgba(120, 200, 255, 0.5);
+}
+.super-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3aa0ff, #c8f0ff);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  box-shadow: 0 0 10px #5ab8ff;
+}
+.super-charge.ready .super-txt {
+  color: #fff;
+  animation: super-blink 0.25s steps(2) infinite;
+}
+.super-charge.ready .super-fill {
+  background: #fff;
+  box-shadow: 0 0 16px #9fd8ff;
+}
+@keyframes super-blink {
+  50% {
+    opacity: 0.5;
+  }
+}
+.net-tag {
+  font-size: 10px;
+  opacity: 0.9;
+}

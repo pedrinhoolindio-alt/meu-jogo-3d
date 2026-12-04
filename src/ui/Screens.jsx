@@ -24,6 +24,7 @@ function Controls() {
       <div><kbd>T</kbd> trocar visão: perseguição · <b>cinema (veja o piloto)</b> · <b>dentro da nave</b> · distante</div>
       <div><kbd>V</kbd> olhar para trás · o escudo se recupera sozinho fora da linha de fogo</div>
       <div><kbd>Clique</kbd> / <kbd>Espaço</kbd> ou <b>Botão TIRO</b> atirar</div>
+      <div><b>Segure o tiro</b> para carregar o <b>SUPER LASER</b> e <b>solte</b> com a barra cheia</div>
       <div><kbd>Shift</kbd> ou <b>Botão TURBO</b> acelerar</div>
       <div><kbd>Q</kbd> <kbd>E</kbd> ou <b>Botão GIRO</b> esquiva (rebate lasers)</div>
       <div><kbd>F</kbd> / <kbd>Botão do meio</kbd> mísseis teleguiados</div>

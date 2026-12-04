@@ -196,6 +196,14 @@ export default function Hud() {
         const pw = []
         if (game.invertX > 0) pw.push(`🌀 TEOREMA DE SALSA: CONTROLES INVERTIDOS ${Math.ceil(game.invertX)}s`)
         if (game.wingJam > 0) pw.push(`😴 NÃO TÃO FAZENDO NADA: ALAS PARADAS E TURBO TRAVADO ${Math.ceil(game.wingJam)}s`)
+        // Barra do super laser (aparece enquanto carrega)
+        if (r.superWrap) {
+          const c = game.superCharge || 0
+          r.superWrap.style.opacity = playing && c > 0.02 ? 1 : 0
+          r.superFill.style.transform = `scaleX(${c})`
+          r.superWrap.classList.toggle('ready', c >= 1)
+          r.superTxt.textContent = c >= 1 ? 'SUPER LASER PRONTO · SOLTE O TIRO' : 'CARREGANDO SUPER LASER'
+        }
         r.warn.textContent = !playing ? '' : pw.length ? pw.join(' · ') : game.lowAltitude ? '⚠ ALTITUDE BAIXA — PUXE PARA CIMA' : ''
         r.salsa.style.opacity = playing && game.invertX > 0 ? 0.55 + Math.sin(performance.now() / 120) * 0.15 : 0
         r.lookBack.style.opacity = game.lookBack && playing ? 1 : 0
@@ -346,6 +354,12 @@ export default function Hud() {
       <div className="damage-vignette" ref={ref('vignette')} />
       <div className="entry-flash" ref={ref('entry')} />
       <div className="salsa-overlay" ref={ref('salsa')} />
+      <div className="super-charge" ref={ref('superWrap')}>
+        <div className="super-txt" ref={ref('superTxt')} />
+        <div className="super-bar">
+          <div className="super-fill" ref={ref('superFill')} />
+        </div>
+      </div>
       <div className={`hud ${visible ? '' : 'hidden'}`}>
         {/* Marcadores 360° */}
         <div className="trk-layer">

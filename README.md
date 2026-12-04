@@ -31,6 +31,7 @@ npm run dev
 | Olhar para trás | V (segure) |
 | Trocar visão: perseguição → **cinema (câmera colada na nave, dá para ver o piloto)** → **dentro da nave (cabine)** → distante | T ou botão 👁 |
 | Atirar | Clique ou Espaço (segure) — a mira trava sozinha em inimigos perto do centro |
+| **Super laser** | Segure o tiro ~2 s até a barra encher e **solte**: um raio gigante atravessa e atinge tudo na linha da mira |
 | Turbo | Shift |
 | Giro evasivo (rebate lasers) | Q / E |
 | Mísseis teleguiados | F ou botão do meio |
@@ -55,7 +56,7 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
   motores com bocal aceso, luzes de navegação e **cabine de vidro com piloto** (capacete, viseira, macacão, mãos no manche e painel aceso).
   Cada piloto tem sua cor: Pedro (azul, Fênix 1), Janiele (rosa, Fênix 2) e Fênix 3 (laranja). Arquivo: `src/FenixShip.jsx`.
 - Caças inimigos Vespa, Lança, Espectro, Raptor e Corsário também têm cabine e **piloto do Caos** (capacete preto, viseira vermelha acesa, respirador).
-  A **câmera de alvo** (`src/TargetCam.jsx`) mostra o rosto do piloto do caça mais próximo numa janela abaixo do radar.
+  A **visão do inimigo** (`src/TargetCam.jsx`) mostra, de dentro da cabine do caça do Caos mais próximo, a nossa esquadrilha vindo de frente.
 - Explosões de cinema (`src/Explosions.jsx`): clarão, bola de fogo turbulenta, fumaça que sobe, faíscas esticadas,
   destroços girando que soltam fogo e fumaça. Naves avariadas soltam fumaça (e labaredas quando estão quase caindo);
   a sua nave também, quando o escudo fica baixo.
@@ -65,6 +66,8 @@ O **radar** (canto superior direito) mostra os inimigos à frente; os visíveis 
 - Reflexos de estúdio no metal e no vidro, curva de cor de cinema (ACES), grão de filme leve e antisserrilhado SMAA (`src/Effects.jsx`).
 
 ## Equipe
+
+No modo solo, **todos os pilotos voam com você** (Janiele, Jonas, Roberta, Ivone e Alan), cada um com IA própria: caçam inimigos livremente pelo cenário (`src/Wingmen.jsx`).
 
 Retratos de piloto fotorrealistas (gerados no ChatGPT a partir das fotos da equipe; originais em `assets-src/originals/pilots/`,
 recortes em `assets-src/portraits/`): Pedro (Fênix Líder), Janiele (Fênix 2), **Jonas (Fênix 3, novo)**, Cmdte. Roberta, Ivone e Alan.

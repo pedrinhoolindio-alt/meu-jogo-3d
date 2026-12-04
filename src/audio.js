@@ -307,6 +307,25 @@ export const sfx = {
   beam() {
     if (can('beam', 0.1) && !sample('laserbig', { vol: 0.5, rate: rr(0.85, 1), wet: 0.45 })) fmZap({ f0: 900, f1: 60, ratio: 2.5, index: 1400, dur: 0.45, vol: 0.12, o: { wet: 0.5 } })
   },
+  // Super laser: zumbido subindo enquanto carrega e "ping" quando a carga fica cheia
+  superCharge() {
+    if (!can('sCharge', 0.5)) return
+    tone({ type: 'sawtooth', f0: 110, f1: 330, dur: 0.6, vol: 0.035, attack: 0.15, o: { wet: 0.3 } })
+    tone({ type: 'sine', f0: 440, f1: 1320, dur: 0.6, vol: 0.03, attack: 0.15, o: { wet: 0.4 } })
+  },
+  superReady() {
+    if (!can('sReady', 0.5)) return
+    tone({ type: 'sine', f0: 1760, f1: 1760, dur: 0.25, vol: 0.08, o: { wet: 0.5 } })
+    tone({ type: 'sine', f0: 2640, f1: 2640, dur: 0.18, vol: 0.05, at: ctx ? ctx.currentTime + 0.08 : undefined, o: { wet: 0.5 } })
+  },
+  superBeam() {
+    if (!can('sBeam', 0.3)) return
+    sample('laserbig', { vol: 0.9, rate: 0.55, wet: 0.6 })
+    sample('boomlow', { vol: 0.9, rate: 1.1, wet: 0.5 })
+    fmZap({ f0: 1200, f1: 50, ratio: 1.5, index: 2400, dur: 1.1, vol: 0.16, o: { wet: 0.6 } })
+    tone({ type: 'sine', f0: 70, f1: 30, dur: 1.4, vol: 0.6, o: { wet: 0.3 } })
+    noise({ dur: 1.2, vol: 0.35, type: 'bandpass', f0: 3000, f1: 300, q: 0.8, o: { wet: 0.6 } })
+  },
   bombLaunch() {
     if (can('bombL', 0.2)) tone({ type: 'sine', f0: 120, f1: 420, dur: 0.4, vol: 0.2, o: { wet: 0.4 } })
   },

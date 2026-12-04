@@ -11,6 +11,19 @@ const UP = new THREE.Vector3(0, 1, 0) // eixo "natural" do CylinderGeometry
 const dummy = new THREE.Object3D() // objeto auxiliar para montar a matriz de cada instância
 const origin = new THREE.Vector3()
 const dir = new THREE.Vector3()
+const seg = new THREE.Vector3()
+const toT = new THREE.Vector3()
+
+// SUPER LASER (segurar o botão de tiro):
+//   - depois de CHARGE_DELAY segurando, a carga começa a subir; enche em CHARGE_TIME segundos
+//   - os tiros normais continuam enquanto carrega (não atrapalha quem joga segurando o botão)
+//   - ao SOLTAR com a carga cheia: dispara um raio instantâneo de BEAM_LEN unidades na direção da mira,
+//     que atinge TUDO num "tubo" de raio BEAM_R em volta da linha (vários inimigos de uma vez)
+const CHARGE_DELAY = 0.35
+const CHARGE_TIME = 1.6
+const BEAM_LEN = 520
+const BEAM_R = 7
+const BEAM_DMG = 30
 
 // Cores acima de 1.0 + toneMapped=false = "brilham" no Bloom
 export const LASER_COLORS = {
@@ -25,6 +38,9 @@ export default function Lasers() {
   const mesh = useRef()
   const bombMesh = useRef()
   const cooldown = useRef(0)
+  const chargeOrb = useRef()
+  const beamMesh = useRef()
+  const sb = useRef({ hold: 0, charge: 0, ready: false, beamT: 0, from: new THREE.Vector3(), to: new THREE.Vector3() })
   const pair = useRef(0) // 0 = canhões de cima, 1 = canhões de baixo
 
   // POOL: criamos todos os lasers uma vez e só ligamos/desligamos (active).
@@ -112,6 +128,31 @@ export default function Lasers() {
     sfx.laser()
   }
 
+  // Dispara o super laser: dano em todos os alvos perto da linha nave → mira
+  function fireSuperBeam() {
+    const s = sb.current
+    s.from.copy(game.shipPos).addScaledVector(game.shipFwd, 7)
+    dir.subVectors(game.aim, s.from).normalize()
+    s.to.copy(s.from).addScaledVector(dir, BEAM_LEN)
+    s.beamT = 0.55
+    seg.subVectors(s.to, s.from)
+    const L2 = seg.lengthSq()
+    for (const t of [...collectTargets()]) {
+      if (t.alive === false) continue
+      // Distância do alvo até o segmento: projeta o alvo na linha (k entre 0 e 1) e mede o "desvio"
+      toT.subVectors(t.pos, s.from)
+      const k = Math.max(0, Math.min(1, toT.dot(seg) / L2))
+      const dx = toT.addScaledVector(seg, -k).length()
+      if (dx < BEAM_R + (t.r || 2)) t.hit(BEAM_DMG, 'player')
+    }
+    // Explosões em fila ao longo do raio
+    for (let i = 1; i <= 5; i++) game.fx.sparks(toT.copy(s.from).addScaledVector(seg, i / 6), 'blue', 10)
+    game.shake = Math.max(game.shake || 0, 1.2)
+    game.clearEnemyLasers && game.clearEnemyLasers()
+    sfx.superBeam()
+    game.events.push({ type: 'superBeam' })
+  }
+
   // Detonação da bomba: dano em área + limpa os tiros inimigos
   function detonate(p) {
     bomb.active = false
@@ -136,6 +177,49 @@ export default function Lasers() {
       fireFromShip()
       cooldown.current = CONFIG.fireCooldown[game.weaponLevel]
     }
+
+    // ---- Super laser: carga enquanto segura o tiro, disparo ao soltar com carga cheia ----
+    const s = sb.current
+    const holding = playing && game.wantsToFire && game.stage !== 'entry'
+    if (holding) {
+      s.hold += dt
+      if (s.hold > CHARGE_DELAY) {
+        const before = s.charge
+        s.charge = Math.min(1, s.charge + dt / CHARGE_TIME)
+        if (before === 0) sfx.superCharge()
+        if (s.charge >= 1 && !s.ready) {
+          s.ready = true
+          sfx.superReady()
+        }
+      }
+    } else {
+      if (s.ready && playing) fireSuperBeam()
+      s.hold = 0
+      s.charge = 0
+      s.ready = false
+    }
+    game.superCharge = s.charge
+    // Bola de energia no nariz: cresce com a carga e pulsa quando está pronta
+    const orb = chargeOrb.current
+    orb.visible = s.charge > 0.02
+    if (orb.visible) {
+      orb.position.copy(game.shipPos).addScaledVector(game.shipFwd, 3.2)
+      const pulse = s.ready ? 1 + Math.sin(state.clock.elapsedTime * 25) * 0.18 : 1
+      orb.scale.setScalar((0.25 + s.charge * 1.1) * pulse)
+    }
+    // Raio: cilindro do início ao fim, afinando enquanto some
+    const bm = beamMesh.current
+    if (s.beamT > 0) {
+      s.beamT -= dt
+      const k = Math.max(0, s.beamT / 0.55)
+      bm.visible = true
+      seg.subVectors(s.to, s.from)
+      const len = seg.length()
+      bm.position.copy(s.from).addScaledVector(seg, 0.5)
+      bm.quaternion.setFromUnitVectors(UP, seg.divideScalar(len))
+      bm.scale.set(0.15 + k * 0.45, len, 0.15 + k * 0.45)
+      bm.children.forEach((c) => (c.material.opacity = k))
+    } else bm.visible = false
 
     // ---- Bomba ----
     if (game.wantsBomb) {
@@ -206,6 +290,28 @@ export default function Lasers() {
         <cylinderGeometry args={[0.07, 0.07, 2.6, 6]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
+
+      {/* Super laser: bola de carga no nariz e o raio */}
+      <group ref={chargeOrb} visible={false}>
+        <mesh>
+          <sphereGeometry args={[0.6, 20, 14]} />
+          <meshBasicMaterial color={[3, 4, 6]} toneMapped={false} />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[1.2, 20, 14]} />
+          <meshBasicMaterial color={[0.4, 1.2, 4]} transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
+      <group ref={beamMesh} visible={false}>
+        <mesh>
+          <cylinderGeometry args={[0.35, 0.35, 1, 16, 1, true]} />
+          <meshBasicMaterial color={[5, 6, 8]} transparent opacity={1} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[1, 1, 1, 20, 1, true]} />
+          <meshBasicMaterial color={[0.4, 1.4, 5]} transparent opacity={1} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
 
       {/* Bomba de prótons */}
       <group ref={bombMesh} visible={false}>
