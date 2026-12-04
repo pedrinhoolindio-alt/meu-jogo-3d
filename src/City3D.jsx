@@ -53,6 +53,7 @@ const city = {
   tint: new THREE.Color(1, 1, 1),
   calibrated: 0,
   tries: 0,
+  minRaw: Infinity, // menor altura de chão já medida (unidades, em relação ao elipsoide)
   ready: false,
   ghost: null, // câmera fantasma do pré-carregamento
 }
@@ -97,18 +98,18 @@ function getCity() {
   return city
 }
 
-// ---- Calibração da altura: raio vertical na origem (centro de Fortaleza) ----
+// ---- Calibração da altura: raio vertical logo abaixo da câmera ----
 // O elipsoide (altura 0 do plugin) fica a poucos metros do chão real de Fortaleza.
 // Os primeiros tiles que chegam são "cascas" grosseiras do planeta inteiro (centenas de km de largura).
 // Só vale um acerto num tile pequeno (menos de 3 km de raio = tile da cidade) e perto do elipsoide.
 // Repete a cada ~0,5 s durante os primeiros 30 acertos (tiles mais detalhados = chão mais exato).
-function calibrate(onReady) {
+function calibrate(at, onReady) {
   const c = city
   if (c.calibrated >= 30 || !c.tiles.root) return
   c.tries++
   if (c.tries % 30) return
   c.wrap.updateMatrixWorld(true)
-  from.set(0, 3000, 0)
+  from.set(at.x, 3000, at.z) // logo abaixo da câmera: é onde os tiles estão mais detalhados
   ray.set(from, down)
   ray.far = 6000
   const hit = ray.intersectObject(c.tiles.group, true)[0]
@@ -118,8 +119,9 @@ function calibrate(onReady) {
   if (geo.boundingSphere.radius > 3000) return // ainda é a casca grosseira do planeta
   const raw = hit.point.y - c.wrap.position.y // altura do chão em relação ao elipsoide (unidades)
   if (Math.abs(raw) > 40) return
-  // primeira vez: encaixa direto; depois: ajuste suave (sem "pulos" na cidade)
-  c.wrap.position.y = c.calibrated ? THREE.MathUtils.lerp(c.wrap.position.y, -raw, 0.5) : -raw
+  // O raio pode cair num telhado: o CHÃO é o ponto mais baixo encontrado → guardamos o menor valor
+  c.minRaw = Math.min(c.minRaw, raw)
+  c.wrap.position.y = -c.minRaw
   c.calibrated++
   if (!c.ready) {
     c.ready = true
@@ -153,7 +155,7 @@ export function CityPrefetch() {
     c.tiles.setResolutionFromRenderer(c.ghost, gl)
     c.wrap.updateMatrixWorld(true) // fora da cena: atualiza as matrizes "na mão"
     c.tiles.update()
-    calibrate()
+    calibrate(c.ghost.position)
   })
   return null
 }
@@ -198,10 +200,12 @@ export default function City3D({ tint = [1, 1, 1], onReady }) {
     city.tiles.setResolutionFromRenderer(camera, gl)
     camera.updateMatrixWorld()
     city.tiles.update()
-    calibrate(() => {
+    calibrate(camera.position)
+    // A cidade ficou pronta (aqui ou ainda no pré-carregamento): esconde o mapa plano e mostra os créditos
+    if (city.ready && !game.cityReady) {
       game.cityReady = true
       onReady && onReady(true)
-    })
+    }
 
     // ---- Créditos (atualiza 1× por segundo) ----
     s.attrT -= 1 / 60
