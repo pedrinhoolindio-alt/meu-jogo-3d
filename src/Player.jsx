@@ -254,7 +254,9 @@ export default function Player() {
       const rt = damp(6, dt)
       const b = bank.current
       b.rotation.x = lerp(b.rotation.x, turn.current.y * 0.12, rt)
-      let roll = lerp(b.userData.roll || 0, -turn.current.x * 0.7, rt)
+      // + inclinação nas curvas da rota sobre Fortaleza (game.railTurn = rad/s; positivo = virando à esquerda)
+      const routeBank = game.stage === 'surface' ? clamp((game.railTurn || 0) * 2.2, -0.5, 0.5) : 0
+      let roll = lerp(b.userData.roll || 0, -turn.current.x * 0.7 + routeBank, rt)
       b.userData.roll = roll
       if (game.rollTimer > 0) {
         game.rollTimer -= dt

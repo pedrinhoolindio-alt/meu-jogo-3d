@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { game } from './gameState'
 import { useTex, Sky, Sun, Body, SunLight, SaturnRing } from './Space'
 import City3D, { cityAvailable } from './City3D'
+import CityRoute from './CityRoute'
 
 const UNITS_PER_METER = 0.5
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -313,11 +314,12 @@ function MapGround({ cfg }) {
 function CityGround({ cfg }) {
   const [ready, setReady] = useState(false)
   const city = useMemo(() => cityAvailable(), [])
+  // CityRoute gira a cidade embaixo da esquadrilha: a rota faz curvas e passa sobre Sesc, Senac e Fecomércio
   return (
-    <>
+    <CityRoute>
       {city && <City3D tint={cfg.tint} onReady={setReady} />}
       {!ready && <MapGround cfg={cfg} />}
-    </>
+    </CityRoute>
   )
 }
 
