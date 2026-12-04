@@ -54,7 +54,7 @@ function leadPoint(from, speed, out, factor = 1) {
 // Ponto de nascimento à frente da esquadrilha (no fundo da tela): mundo = trilho + (x, y, z negativo)
 export function spawnAhead(out) {
   out.set(rand(-40, 40), rand(-14, 18), rand(-340, -290)).add(game.rail)
-  if (game.stage === 'surface') out.y = Math.max(out.y, game.ground + 25)
+  if (game.stage === 'surface') out.y = Math.max(out.y, game.ground + (game.cityReady ? 70 : 25)) // com a cidade 3D: acima dos prédios (70 un ≈ 140 m)
   return out
 }
 export const spawnAround = spawnAhead

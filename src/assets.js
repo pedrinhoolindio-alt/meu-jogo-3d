@@ -7,6 +7,9 @@ import PHOTOS from './embedded/portraits'
 const LOCAL = (import.meta.env.BASE_URL || '/') + 'assets/'
 // Versão fixa (commit) para a CDN não servir arquivos antigos do cache
 export const ASSETS_VERSION = '68ae89586ab3b52b67dcd0e47061b8999f976956'
+// Chave pública do Cesium ion (só funciona no site do jogo: travada por domínio no painel do Cesium).
+// Serve para baixar a Fortaleza 3D fotorrealista (Google Photorealistic 3D Tiles). Vazia = usa o mapa plano.
+export const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_TOKEN || ''
 const CDN = `https://cdn.jsdelivr.net/gh/pedrinhoolindio-alt/fenix-assets@${ASSETS_VERSION}/`
 
 let base = CDN

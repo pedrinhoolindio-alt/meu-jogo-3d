@@ -90,7 +90,7 @@ function applyPower(id) {
     for (let i = 0; i < 6; i++) {
       const type = RANDOM_TYPES[Math.floor(Math.random() * RANDOM_TYPES.length)]
       base.set((i - 2.5) * 14, rand(-10, 12), rand(-330, -280)).add(game.rail)
-      if (game.stage === 'surface') base.y = Math.max(base.y, game.ground + 25)
+      if (game.stage === 'surface') base.y = Math.max(base.y, game.ground + (game.cityReady ? 70 : 25)) // com a cidade 3D: acima dos prédios (70 un ≈ 140 m)
       game.spawnEnemy(type, { pos: base.clone() })
     }
   } else if (id === 'naoFazendo') {

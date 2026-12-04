@@ -4,11 +4,12 @@
 //    (baixadas em tempo real: Esri World Imagery; se falhar, Sentinel-2 cloudless da EOX)
 //  - Lua e Marte: solo com as texturas reais dos planetas; Júpiter e Saturno: topo das nuvens
 // Escala: 1 unidade do jogo ≈ 2 metros.
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { game } from './gameState'
 import { useTex, Sky, Sun, Body, SunLight, SaturnRing } from './Space'
+import City3D, { cityAvailable } from './City3D'
 
 const UNITS_PER_METER = 0.5
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -307,6 +308,19 @@ function MapGround({ cfg }) {
   )
 }
 
+// Fortaleza: cidade 3D de verdade quando há chave do Cesium; o mapa plano de satélite aparece
+// enquanto ela carrega (e fica de reserva se a cidade 3D falhar)
+function CityGround({ cfg }) {
+  const [ready, setReady] = useState(false)
+  const city = useMemo(() => cityAvailable(), [])
+  return (
+    <>
+      {city && <City3D center={FORTALEZA} tint={cfg.tint} onReady={setReady} />}
+      {!ready && <MapGround cfg={cfg} />}
+    </>
+  )
+}
+
 // Textura de ruído (relevo fino perto do chão)
 let _noise = null
 function noiseTexture() {
@@ -519,7 +533,7 @@ export default function Surface({ kind }) {
         hemi={cfg.space ? 0.3 : 0.9}
         ambient={cfg.space ? 0.03 : 0.12}
       />
-      {cfg.ground === 'map' && <MapGround cfg={cfg} />}
+      {cfg.ground === 'map' && <CityGround cfg={cfg} />}
       {cfg.ground === 'tex' && <TexGround cfg={cfg} />}
       {cfg.ground === 'clouds' && <CloudDeck cfg={cfg} />}
       {cfg.clouds && <Clouds color={cfg.clouds} />}
